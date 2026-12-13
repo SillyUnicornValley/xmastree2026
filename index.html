@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My 2026 Tree</title>
+<link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/figtree-latin.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Caveat carries the empty-tree line and every card, so it is needed as early
+     as the other two; without this it swaps in late and the text reflows. -->
+<link rel="preload" href="fonts/caveat-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="fonts/lxgw-wenkai.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="pre-intro star-off">
+<canvas id="snow" aria-hidden="true"></canvas>
+<canvas id="snowFront" aria-hidden="true"></canvas>
+
+<header class="top">
+  <div class="brand">
+    <h1 class="title" data-i18n="title">My 2026 Tree</h1>
+    <p class="subtitle" id="subtitle" data-i18n="subtitle">Hang a memory, a hope, a thank-you, or a photo.</p>
+  </div>
+  <!-- the count is also the way to See all: tap it for every ornament as a list -->
+  <button class="count" id="count" type="button" aria-describedby="countHint"><span class="count-num" id="countNum" aria-live="polite">0</span><span class="count-label" id="countLabel">ornaments</span><span class="count-hint" id="countHint" data-i18n="seeAll">See all</span></button>
+</header>
+
+<main class="stage-wrap">
+  <div class="stage" id="stage">
+    <canvas id="treeCanvas" aria-hidden="true"></canvas>
+    <button class="star" id="star" type="button" aria-label="Tree star">
+      <span class="star-inner">
+        <span class="star-halo" aria-hidden="true"></span>
+        <!-- A. storybook: soft rounded cartoon star -->
+        <svg class="star-art star-sb" viewBox="-10 -10 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="starFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe98f"/><stop offset=".55" stop-color="#ffcf4a"/><stop offset="1" stop-color="#f2a92a"/></linearGradient>
+          </defs>
+          <polygon points="50,8 62.34,35.01 91.85,38.4 69.97,58.49 75.86,87.6 50,73 24.14,87.6 30.03,58.49 8.15,38.4 37.66,35.01" fill="#c9821c" stroke="#c9821c" stroke-width="15" stroke-linejoin="round"/>
+          <polygon points="50,8 62.34,35.01 91.85,38.4 69.97,58.49 75.86,87.6 50,73 24.14,87.6 30.03,58.49 8.15,38.4 37.66,35.01" fill="url(#starFill)" stroke="url(#starFill)" stroke-width="9" stroke-linejoin="round"/>
+          <path d="M31 44 Q35 33 45 29" fill="none" stroke="#fff9de" stroke-width="5" stroke-linecap="round" opacity=".9"/>
+          <circle cx="27.5" cy="51" r="2.8" fill="#fff9de" opacity=".85"/>
+        </svg>
+        <!-- B. lights: a star drawn in light -->
+        <svg class="star-art star-lt" viewBox="-10 -10 120 120" aria-hidden="true">
+          <defs><polygon id="ltStar" points="50,8 62.34,35.01 91.85,38.4 69.97,58.49 75.86,87.6 50,73 24.14,87.6 30.03,58.49 8.15,38.4 37.66,35.01"/></defs>
+          <use href="#ltStar" fill="rgba(255,214,140,.16)" stroke="#fff3d2" stroke-width="3.4" stroke-linejoin="round"/>
+          <use href="#ltStar" fill="none" stroke="#ffe3a0" stroke-width="1.6" stroke-linejoin="round" opacity=".8" transform="translate(50 52) scale(.5) translate(-50 -52)"/>
+          <g fill="#fffaf0">
+            <circle cx="50" cy="8" r="3.2"/><circle cx="91.85" cy="38.4" r="3.2"/><circle cx="75.86" cy="87.6" r="3.2"/><circle cx="24.14" cy="87.6" r="3.2"/><circle cx="8.15" cy="38.4" r="3.2"/>
+            <circle cx="62.34" cy="35.01" r="2"/><circle cx="69.97" cy="58.49" r="2"/><circle cx="50" cy="73" r="2"/><circle cx="30.03" cy="58.49" r="2"/><circle cx="37.66" cy="35.01" r="2"/>
+            <circle cx="50" cy="52" r="4"/>
+          </g>
+        </svg>
+        <!-- C. paper cut: layered paper star with stitches -->
+        <svg class="star-art star-pp" viewBox="-10 -10 120 120" aria-hidden="true">
+          <defs>
+            <polygon id="ppStar" points="50,8 62.34,35.01 91.85,38.4 69.97,58.49 75.86,87.6 50,73 24.14,87.6 30.03,58.49 8.15,38.4 37.66,35.01"/>
+            <filter id="ppGrain" x="0" y="0" width="1" height="1">
+              <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="4" result="n"/>
+              <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .22 0" result="g"/>
+              <feComposite in="g" in2="SourceGraphic" operator="in" result="gi"/>
+              <feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="gi"/></feMerge>
+            </filter>
+          </defs>
+          <use href="#ppStar" fill="#000" opacity=".35" transform="translate(4 6)"/>
+          <use href="#ppStar" fill="#c8862a" transform="translate(50 52) scale(1.12) translate(-50 -52)"/>
+          <use href="#ppStar" fill="#f4c65a" filter="url(#ppGrain)"/>
+          <use href="#ppStar" fill="none" stroke="#fff4d6" stroke-width="1.6" stroke-dasharray="3.2 3" transform="translate(50 52) scale(.78) translate(-50 -52)"/>
+        </svg>
+        <!-- D. low-poly: faceted star that turns in 3D -->
+        <svg class="star-art star-lp" viewBox="-10 -10 120 120" aria-hidden="true">
+          <defs>
+            <linearGradient id="lpL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffeb9c"/><stop offset="1" stop-color="#ffd85c"/></linearGradient>
+            <linearGradient id="lpD" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd24e"/><stop offset="1" stop-color="#f4b23a"/></linearGradient>
+          </defs>
+          <!-- a rounded silhouette under the facets blunts the five tips -->
+          <polygon points="50,12 63.52,33.39 88.04,39.64 71.87,59.11 73.51,84.36 50,75 26.49,84.36 28.13,59.11 11.96,39.64 36.48,33.39" fill="#f2b940" stroke="#f2b940" stroke-width="9" stroke-linejoin="round"/>
+          <g fill="url(#lpL)" stroke="url(#lpL)" stroke-width="1.2" stroke-linejoin="round"><polygon points="50,52 50,12 36.48,33.39"/><polygon points="50,52 88.04,39.64 63.52,33.39"/><polygon points="50,52 73.51,84.36 71.87,59.11"/><polygon points="50,52 26.49,84.36 50,75"/><polygon points="50,52 11.96,39.64 28.13,59.11"/></g>
+          <g fill="url(#lpD)" stroke="url(#lpD)" stroke-width="1.2" stroke-linejoin="round"><polygon points="50,52 50,12 63.52,33.39"/><polygon points="50,52 88.04,39.64 71.87,59.11"/><polygon points="50,52 73.51,84.36 50,75"/><polygon points="50,52 26.49,84.36 28.13,59.11"/><polygon points="50,52 11.96,39.64 36.48,33.39"/></g>
+        </svg>
+        <i class="glint g1" aria-hidden="true"></i><i class="glint g2" aria-hidden="true"></i><i class="glint g3" aria-hidden="true"></i>
+      </span>
+    </button>
+    <div class="ornaments" id="ornaments"></div>
+    <!-- a present's surprise card is drawn here, in front of the ornaments -->
+    <canvas id="giftFront" aria-hidden="true"></canvas>
+    <div class="empty" id="empty" hidden>
+      <p data-i18n="emptyTree">The tree is waiting for its first ornament.</p>
+    </div>
+  </div>
+</main>
+
+
+<!-- The primary bar holds one button and nothing else, so "Hang an ornament" is
+     the first thing read and the obvious thing to do. Everything secondary sits
+     in its own bar alongside it: off to the right on a wide screen, stacked
+     above on a narrow one (see .dock-wrap in style.css). -->
+<div class="dock-wrap" id="dockWrap">
+  <nav class="dock" id="dockCollect" aria-label="Hang an ornament" data-i18n-attr="aria-label:hangOrnament">
+    <button class="btn btn-primary" id="openAdd" type="button">
+      <svg class="btn-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="7"/><path d="M10 6h4v2h-4z"/><path d="M12 3v3"/></svg>
+      <span data-i18n="hangOrnament">Hang an ornament</span>
+    </button>
+  </nav>
+  <nav class="dock dock-side" id="dockSide" aria-label="More" data-i18n-attr="aria-label:more">
+    <!-- Play: one button for "sit back and watch", which asks which one:
+         Replay or the finale (the menu below). See all is the ornament count
+         at the top. -->
+    <button class="btn btn-quiet" id="openPlay" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="playMenu">
+      <svg class="btn-ic btn-ic-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>
+      <span data-i18n="play">Play</span>
+    </button>
+  </nav>
+</div>
+<!-- Play's two choices; placed above the Play button by app.js (Play menu) -->
+<div class="play-menu" id="playMenu" role="menu" aria-labelledby="openPlay" hidden>
+  <button type="button" role="menuitem" data-play="replay">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/><path class="pm-tri" d="M10.5 9.5v5l4-2.5z"/></svg>
+    <span><strong data-i18n="replay">Replay</strong><small data-i18n="replaySub">Open your ornaments one by one</small></span>
+  </button>
+  <button type="button" role="menuitem" data-play="finale">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 5.2 5.6.5-4.3 3.7 1.3 5.5L12 15l-4.8 2.9 1.3-5.5-4.3-3.7 5.6-.5z"/></svg>
+    <span><strong data-i18n="finale">Finale</strong><small data-i18n="finaleSub">A short film of your year, 2026 → 2027</small></span>
+  </button>
+  <!-- phones only: there Play lives in the music button, so the music switch
+       moves in here (style.css, .pm-music) -->
+  <button type="button" role="menuitemcheckbox" data-play="music" class="pm-music" aria-checked="true">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+    <span><strong id="pmMusic">Music on</strong><small id="pmMusicSub">Tap to turn it off</small></span>
+  </button>
+</div>
+
+<!-- Add an ornament -->
+<dialog class="sheet" id="addDialog" aria-labelledby="addTitle">
+  <form class="sheet-inner" id="addForm" novalidate>
+    <div class="sheet-head">
+      <h2 id="addTitle">Hang an ornament</h2>
+      <button class="icon-btn" type="button" data-close aria-label="Close" data-i18n-attr="aria-label:close">×</button>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Ornament type" data-i18n-attr="aria-label:ornamentType">
+      <button type="button" role="tab" class="tab" id="tabCard" aria-selected="true" aria-controls="paneCard">
+        <span class="tab-ic tab-ic-card" aria-hidden="true"></span>
+        <span><strong data-i18n="tabCard">A card</strong><small data-i18n="tabCardSub">Your year, your hopes, your thanks</small></span>
+      </button>
+      <button type="button" role="tab" class="tab" id="tabPhoto" aria-selected="false" aria-controls="panePhoto">
+        <span class="tab-ic tab-ic-photo" aria-hidden="true"></span>
+        <span><strong data-i18n="tabPhoto">A photo</strong><small data-i18n="tabPhotoSub">A moment and the story behind it</small></span>
+      </button>
+    </div>
+
+    <section class="pane" id="paneCard" role="tabpanel" aria-labelledby="tabCard">
+      <!-- One card, one thing: a memory, a wish or a thank-you (docs/gameplay.md 2.2).
+           The choice decides which field the words go into. -->
+      <div class="field">
+        <span class="field-label" id="cardTypeLabel" data-i18n="cardIs">This card is</span>
+        <div class="type-seg" id="cardType" role="radiogroup" aria-labelledby="cardTypeLabel">
+          <button type="button" role="radio" data-type="memory" aria-checked="true" data-i18n="typeMemory">A memory</button>
+          <button type="button" role="radio" data-type="hope" aria-checked="false" data-i18n="typeHope">A wish</button>
+          <button type="button" role="radio" data-type="thanks" aria-checked="false" data-i18n="typeThanks">A thank-you</button>
+        </div>
+      </div>
+      <label class="field" id="thanksToField" hidden>
+        <span class="field-label" data-i18n-html="thanksTo">Thank you to <em>(optional)</em></span>
+        <input id="fThanksTo" type="text" maxlength="80" placeholder="A name, or a few" data-i18n-attr="placeholder:thanksToPh">
+      </label>
+      <label class="field">
+        <span class="field-label" id="cardTextLabel">The moment I'll keep from 2026</span>
+        <textarea id="fCardText" maxlength="600" rows="4" placeholder="A trip, a first time, a day with someone you love…"></textarea>
+      </label>
+      <div class="field-pair">
+        <label class="field">
+          <span class="field-label" data-i18n-html="signed">Signed <em>(optional)</em></span>
+          <input id="fCardName" type="text" maxlength="80" placeholder="Your name" data-i18n-attr="placeholder:yourName" autocomplete="name">
+        </label>
+        <label class="field" id="cardDateField">
+          <span class="field-label" data-i18n-html="when">When <em>(optional)</em></span>
+          <input id="fCardDate" type="date" min="2026-01-01" max="2026-12-31">
+        </label>
+      </div>
+    </section>
+
+    <section class="pane" id="panePhoto" role="tabpanel" aria-labelledby="tabPhoto" hidden>
+      <span class="field-label" data-i18n-html="photoReq">Photo <em class="req">(required)</em></span>
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose a photo" data-i18n-attr="aria-label:choosePhoto">
+        <input id="fFile" type="file" accept="image/jpeg,image/png,image/webp,image/*" hidden>
+        <div class="drop-empty" id="dropEmpty">
+          <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="10" width="36" height="28" rx="3"/><circle cx="17" cy="20" r="4"/><path d="m6 34 11-10 8 7 6-5 11 9"/></svg>
+          <strong data-i18n="dropHere">Drop a photo here</strong>
+          <span data-i18n="orClick">or click to choose one</span>
+        </div>
+        <img class="drop-preview" id="dropPreview" alt="" hidden>
+      </div>
+      <label class="field">
+        <span class="field-label" data-i18n-html="captionLabel">A line for the bottom of the polaroid <em>(optional)</em></span>
+        <textarea id="fCaption" maxlength="140" rows="2" placeholder="Where was this? What were we laughing about?" data-i18n-attr="placeholder:captionPh"></textarea>
+        <span class="field-foot"><span data-i18n="keepShort">Keep it short.</span><span class="field-count" id="captionCount">0 / 140</span></span>
+      </label>
+      <div class="field-pair">
+        <label class="field">
+          <span class="field-label" data-i18n-html="signed">Signed <em>(optional)</em></span>
+          <input id="fPhotoName" type="text" maxlength="80" placeholder="Your name" data-i18n-attr="placeholder:yourName" autocomplete="name">
+        </label>
+        <label class="field">
+          <span class="field-label" data-i18n-html="when">When <em>(optional)</em></span>
+          <input id="fPhotoDate" type="date" min="2026-01-01" max="2026-12-31">
+        </label>
+      </div>
+    </section>
+
+    <p class="form-error" id="formError" role="alert" hidden></p>
+
+    <div class="sheet-foot">
+      <button class="btn btn-quiet" type="button" data-close data-i18n="cancel">Cancel</button>
+      <button class="btn btn-primary" type="submit" id="submitBtn">Hang it on the tree</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Everything on the tree, as a flat list. The tree is a rotating cone, so at
+     any moment about half the ornaments face away; this is the way to see all of
+     them. -->
+<dialog class="sheet" id="allDialog" aria-labelledby="allTitle">
+  <div class="sheet-inner">
+    <div class="sheet-head">
+      <h2 id="allTitle" data-i18n="allTitle">Everything on the tree</h2>
+      <button class="icon-btn" type="button" data-close-all aria-label="Close" data-i18n-attr="aria-label:close">×</button>
+    </div>
+    <div class="all-bar">
+      <div class="all-seg" role="group" aria-label="Show" data-i18n-attr="aria-label:show">
+        <button type="button" data-v="all" aria-pressed="true" data-i18n="all">All</button>
+        <button type="button" data-v="card" aria-pressed="false" data-i18n="cards">Cards</button>
+        <button type="button" data-v="photo" aria-pressed="false" data-i18n="photos">Photos</button>
+      </div>
+      <p class="all-meta" id="allMeta"></p>
+    </div>
+    <ul class="all-list" id="allList"></ul>
+    <p class="all-empty" id="allEmpty" hidden></p>
+    <p class="hint" data-i18n="allHint">Tap any of them to read it. The tree turns to that ornament behind the scenes.</p>
+  </div>
+</dialog>
+
+<!-- Keep your tree: export / import (docs/export-import.md). The tree lives only
+     in this browser, so this is the only way to keep it safe or move it to
+     another device. Its own button in the bottom-left corner, not part of See all,
+     so it can be found when it's needed: on a new phone, the tree is empty. -->
+<dialog class="sheet" id="keepDialog" aria-labelledby="keepTitle">
+  <div class="sheet-inner sheet-slim keep">
+    <div class="sheet-head">
+      <h2 id="keepTitle" data-i18n="keepTitle">Keep your tree</h2>
+      <button class="icon-btn" type="button" data-close-keep aria-label="Close" data-i18n-attr="aria-label:close">×</button>
+    </div>
+    <p class="keep-text" data-i18n="keepIntro">Your tree lives only in this browser. Clearing the browser's data, or opening the link somewhere else, won't bring it back. A saved copy will.</p>
+    <p class="keep-status" id="keepStatus"></p>
+    <section class="keep-part" aria-labelledby="keepSaveTitle">
+      <h3 class="keep-title" id="keepSaveTitle" data-i18n="saveCopy">Save a copy</h3>
+      <p class="keep-text" data-i18n="saveCopyText">The whole tree, photos and all, in one file. Keep it somewhere safe, or send it to your other phone or computer.</p>
+      <div class="keep-btns">
+        <button class="btn btn-primary" type="button" id="exportTree" data-i18n="saveCopy">Save a copy</button>
+      </div>
+    </section>
+    <section class="keep-part" aria-labelledby="keepRestoreTitle">
+      <h3 class="keep-title" id="keepRestoreTitle" data-i18n="restoreCopy">Restore from a copy</h3>
+      <p class="keep-text" data-i18n="restoreText">Pick a file you saved before. It replaces the tree in this browser.</p>
+      <p class="keep-tip" data-i18n="wechatTip">Got the file in WeChat? Open it there, tap ⋯ › Open in another app › Save to Files, then pick it here.</p>
+      <div class="keep-btns" id="keepBtns">
+        <button class="btn btn-quiet" type="button" id="importTree" data-i18n="restoreCopy">Restore from a copy</button>
+      </div>
+      <input type="file" id="importFile" hidden>
+      <div class="keep-confirm" id="importConfirm" role="alertdialog" aria-labelledby="importConfirmText" hidden>
+        <p id="importConfirmText"></p>
+        <div class="keep-btns">
+          <button class="btn btn-quiet" type="button" id="importCancel" data-i18n="cancel">Cancel</button>
+          <button class="btn btn-primary" type="button" id="importGo" data-i18n="replaceTree">Replace my tree</button>
+        </div>
+      </div>
+    </section>
+    <p class="form-error" id="keepMsg" role="status" hidden></p>
+  </div>
+</dialog>
+
+<!-- View a photo -->
+<dialog class="viewer" id="photoDialog" aria-label="Photo" data-i18n-attr="aria-label:photo">
+  <div class="viewer-inner">
+    <figure class="polaroid" id="polaroid">
+      <span class="tape" aria-hidden="true"></span>
+      <span class="eg-tag" id="pvExample" hidden data-i18n="exampleTag">Example</span>
+      <div class="polaroid-photo"><img id="pvImg" alt=""></div>
+      <figcaption class="polaroid-caption">
+        <span class="polaroid-text" id="pvCaption"></span>
+        <span class="polaroid-sign" id="pvName"></span>
+      </figcaption>
+    </figure>
+    <div class="viewer-actions" id="photoActions"></div>
+  </div>
+</dialog>
+
+<!-- Open a card -->
+<dialog class="viewer" id="cardDialog" aria-label="Card" data-i18n-attr="aria-label:card">
+  <div class="viewer-inner">
+    <div class="envelope" id="envelope">
+      <div class="env-back"></div>
+      <article class="letter" id="letter">
+        <div class="letter-scroll">
+          <span class="stamp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2 6 10h3l-4 6h4l-3 5h12l-3-5h4l-4-6h3z"/></svg>Xmas<br>2026</span>
+          <p class="eg-note" id="lExample" hidden data-i18n="exampleCard">Example card</p>
+          <section class="letter-part" id="lMemoryWrap">
+            <h3 id="lMemoryHead">The moment I'll keep from 2026</h3>
+            <p id="lMemory"></p>
+          </section>
+          <section class="letter-part" id="lHopeWrap">
+            <h3 data-i18n="hopeLabel">What I'm hoping for in 2027</h3>
+            <p id="lHope"></p>
+          </section>
+          <section class="letter-part letter-thanks" id="lThanksWrap">
+            <h3 class="thanks-to" id="lThanksTo"></h3>
+            <p id="lThanksWhy"></p>
+          </section>
+          <p class="letter-sign" id="lName"></p>
+        </div>
+      </article>
+      <div class="env-front"></div>
+      <div class="env-flap"><span class="seal" aria-hidden="true"></span></div>
+    </div>
+    <div class="viewer-actions" id="cardActions"></div>
+  </div>
+</dialog>
+
+<!-- Keep your tree. Bottom-left, on its own, in a Santa hat that answers the
+     reindeer headbands on the two round buttons across the screen. -->
+<button class="keep-btn" id="keepBtn" type="button" aria-label="Keep your tree: save or restore a copy">
+  <svg class="keep-hat" viewBox="0 0 44 32" aria-hidden="true">
+    <path class="hat-body" d="M9 25 C10 14 16 6 25 5 C32 4 37 9 37 15 C33 11 30 13 33 25 Z"/>
+    <rect class="hat-brim" x="6" y="22" width="32" height="8" rx="4"/>
+    <circle class="hat-pom" cx="37" cy="16" r="4"/>
+  </svg>
+  <svg class="keep-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"/><path d="M8 10.5l4 4 4-4"/><path d="M4.5 14.5v3a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3"/></svg>
+</button>
+
+<!-- Everyone can pick the look and music they like (saved on their device). -->
+<button class="deco-btn" id="decoBtn" type="button" aria-expanded="false" aria-controls="decoPanel" aria-label="Change the look" data-i18n-attr="aria-label:changeLook">
+  <!-- reindeer headband: red band worn tilted like the help button's hat, plush antlers, ears. Right half drawn, left half mirrored -->
+  <svg class="btn-antlers" viewBox="0 0 48 40" aria-hidden="true"><g transform="rotate(-28 42.5 35.5)"><ellipse cx="42.5" cy="35.5" rx="4.6" ry="2.7" fill="#9a6232"/><ellipse cx="43" cy="35.5" rx="2.9" ry="1.4" fill="#ef9f98"/></g><g transform="matrix(-1 0 0 1 48 0)"><g transform="rotate(-28 42.5 35.5)"><ellipse cx="42.5" cy="35.5" rx="4.6" ry="2.7" fill="#9a6232"/><ellipse cx="43" cy="35.5" rx="2.9" ry="1.4" fill="#ef9f98"/></g></g><g transform="translate(33 31.6) scale(0.85) translate(-29.5 -36)"><path d="M29.5 36 C30 28 33 22 37 17" fill="none" stroke="#c98d55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33.4 24.4 C36.8 24.4 39.6 22.8 41.6 20" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.6 17.8 C35.6 15.2 35.6 12.6 36.6 9.8" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.6 31 C31.2 26.4 32.8 22.8 35 19.8" fill="none" stroke="#f0c792" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.4 15.4 C36.1 13.8 36.2 12.6 36.6 11.6" fill="none" stroke="#f0c792" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="matrix(-1 0 0 1 48 0)"><g transform="translate(33 31.6) scale(0.85) translate(-29.5 -36)"><path d="M29.5 36 C30 28 33 22 37 17" fill="none" stroke="#c98d55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33.4 24.4 C36.8 24.4 39.6 22.8 41.6 20" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.6 17.8 C35.6 15.2 35.6 12.6 36.6 9.8" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.6 31 C31.2 26.4 32.8 22.8 35 19.8" fill="none" stroke="#f0c792" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.4 15.4 C36.1 13.8 36.2 12.6 36.6 11.6" fill="none" stroke="#f0c792" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g></g><path d="M5.5 40 A21 21 0 0 1 42.5 40" fill="none" stroke="#c4473e" stroke-width="3.6" stroke-linecap="round"/><path d="M8 36.2 A21 21 0 0 1 16 31.2" fill="none" stroke="#e6766b" stroke-width="1.1" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.6 3.9L17.5 8l-3.9 1.6L12 13.5l-1.6-3.9L6.5 8l3.9-1.1z"/><path d="M18.5 13.5l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8zM6 15l.6 1.4L8 17l-1.4.6L6 19l-.6-1.4L4 17l1.4-.6z"/></svg>
+</button>
+<section class="deco-panel" id="decoPanel" aria-labelledby="decoTitle" hidden>
+  <div class="deco-head">
+    <h2 id="decoTitle" data-i18n="decoTitle">Make it yours</h2>
+    <!-- Language. Each name is written in its own language, so it can be found
+         whichever one the page is in. -->
+    <div class="lang-seg" id="langSeg" role="radiogroup" aria-label="Language / 语言">
+      <button type="button" role="radio" data-lang="en" lang="en" aria-checked="true">EN</button>
+      <button type="button" role="radio" data-lang="zh" lang="zh-CN" aria-checked="false">中文</button>
+    </div>
+    <button class="icon-btn" id="decoClose" type="button" aria-label="Close" data-i18n-attr="aria-label:close">×</button>
+  </div>
+  <div class="deco-tabs" role="tablist" aria-label="Settings" data-i18n-attr="aria-label:settings">
+    <button type="button" role="tab" id="tabLook" data-tab="look" aria-controls="paneLook" aria-selected="true" data-i18n="tabLook">Look</button>
+    <button type="button" role="tab" id="tabSound" data-tab="sound" aria-controls="paneSound" aria-selected="false" tabindex="-1" data-i18n="tabSound">Sound</button>
+    <button type="button" role="tab" id="tabScene" data-tab="scene" aria-controls="paneScene" aria-selected="false" tabindex="-1" data-i18n="tabScene">Scene</button>
+  </div>
+  <!-- all three panes share one grid cell, so the panel keeps the height of the tallest -->
+  <div class="deco-panes">
+    <div class="deco-pane" id="paneLook" role="tabpanel" aria-labelledby="tabLook" data-pane="look">
+      <div class="deco-group">
+        <p class="deco-label" data-i18n="tree">Tree</p>
+    <div class="seg seg-cards" data-group="tree">
+      <button type="button" data-v="storybook"><span class="sw sw-sb" aria-hidden="true"></span><span data-i18n="storybook">Storybook</span></button>
+      <button type="button" data-v="lights"><span class="sw sw-lt" aria-hidden="true"></span><span data-i18n="lights">Lights</span></button>
+      <button type="button" data-v="paper"><span class="sw sw-pp" aria-hidden="true"></span><span data-i18n="paper">Paper cut</span></button>
+      <button type="button" data-v="lowpoly"><span class="sw sw-lp" aria-hidden="true"></span><span data-i18n="lowpoly">Low-poly</span></button>
+    </div>
+      </div>
+      <div class="deco-group">
+        <p class="deco-label" data-i18n="photoOrn">Photo ornaments</p>
+        <div class="seg seg-cards" data-group="photo">
+          <button type="button" data-v="bauble"><span class="sw sw-ba" aria-hidden="true"></span><span data-i18n="bauble">Bauble</span></button>
+          <button type="button" data-v="polaroid"><span class="sw sw-po" aria-hidden="true"></span><span data-i18n="polaroid">Polaroid</span></button>
+          <button type="button" data-v="frame"><span class="sw sw-fr" aria-hidden="true"></span><span data-i18n="frame">Gold frame</span></button>
+          <button type="button" data-v="tag"><span class="sw sw-tg" aria-hidden="true"></span><span data-i18n="tag">Gift tag</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="deco-pane" id="paneSound" role="tabpanel" aria-labelledby="tabSound" data-pane="sound" inert>
+      <div class="deco-group">
+        <p class="deco-label" data-i18n="song">Song</p>
+    <select id="songSel" aria-label="Song" data-i18n-attr="aria-label:song">
+      <option value="medley" data-i18n="medley">All four, one after another</option>
+      <option value="jingle" data-i18n="jingle">Jingle Bells</option>
+      <option value="wish" data-i18n="wish">We Wish You a Merry Christmas</option>
+      <option value="deck" data-i18n="deck">Deck the Halls</option>
+      <option value="silent" data-i18n="silent">Silent Night</option>
+    </select>
+      </div>
+      <div class="deco-group">
+        <p class="deco-label" data-i18n="instrument">Instrument</p>
+    <div class="seg" data-group="voice">
+      <button type="button" data-v="musicbox" data-i18n="musicbox">Music box</button>
+      <button type="button" data-v="piano" data-i18n="piano">Soft piano</button>
+      <button type="button" data-v="bells" data-i18n="bells">Bells &amp; sleigh</button>
+    </div>
+      </div>
+    </div>
+    <div class="deco-pane" id="paneScene" role="tabpanel" aria-labelledby="tabScene" data-pane="scene" inert>
+      <div class="deco-group">
+        <div class="deco-label-row">
+          <p class="deco-label" data-i18n="intro">Intro</p>
+          <button type="button" class="replay-btn" id="replayIntro"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg><span data-i18n="playAgain">Play again</span></button>
+        </div>
+    <div class="seg seg-cards seg-intro" data-group="intro">
+      <button type="button" data-v="shuffle" data-i18n="shuffle">Shuffle</button>
+      <button type="button" data-v="meteor" data-i18n="meteor">Shooting star</button>
+      <button type="button" data-v="spiral" data-i18n="spiral">Garland spark</button>
+      <button type="button" data-v="gather" data-i18n="gather">Snow gathers</button>
+      <button type="button" data-v="fireflies" data-i18n="fireflies">Fireflies</button>
+    </div>
+      </div>
+      <!-- he also comes by himself now and then; this calls him at once (see app.js, Santa) -->
+      <div class="deco-group">
+        <p class="deco-label" data-i18n="santa">Santa</p>
+        <div class="seg">
+          <button type="button" id="summonSanta" data-i18n="summonSanta">Summon Santa</button>
+        </div>
+      </div>
+      <!-- the first-visit tour, again (it used to live behind a help button) -->
+      <div class="deco-group">
+        <p class="deco-label" data-i18n="guide">Guide</p>
+        <div class="seg">
+          <button type="button" id="tourAgain" data-i18n="showAround">Replay the tour</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- Credit: deliberately quiet. The tree is the visitor's own, so the maker's
+       name only sits in this panel's footer, never on the main screen. -->
+  <div class="deco-foot">
+    <p class="deco-note" data-i18n="savedHere">Saved on this device only.</p>
+    <p class="deco-credit">© Unicorn Valley</p>
+  </div>
+</section>
+
+<button class="music-btn" id="musicBtn" type="button" aria-pressed="true" aria-label="Music on">
+  <!-- reindeer headband: red band worn tilted like the help button's hat, plush antlers, ears. Right half drawn, left half mirrored -->
+  <svg class="btn-antlers btn-antlers-small" viewBox="0 0 48 40" aria-hidden="true"><g transform="rotate(-28 42.5 35.5)"><ellipse cx="42.5" cy="35.5" rx="4.6" ry="2.7" fill="#9a6232"/><ellipse cx="43" cy="35.5" rx="2.9" ry="1.4" fill="#ef9f98"/></g><g transform="matrix(-1 0 0 1 48 0)"><g transform="rotate(-28 42.5 35.5)"><ellipse cx="42.5" cy="35.5" rx="4.6" ry="2.7" fill="#9a6232"/><ellipse cx="43" cy="35.5" rx="2.9" ry="1.4" fill="#ef9f98"/></g></g><g transform="translate(33 31.6) scale(0.85) translate(-29.5 -36)"><path d="M29.5 36 C30 28 33 22 37 17" fill="none" stroke="#c98d55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33.4 24.4 C36.8 24.4 39.6 22.8 41.6 20" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.6 17.8 C35.6 15.2 35.6 12.6 36.6 9.8" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.6 31 C31.2 26.4 32.8 22.8 35 19.8" fill="none" stroke="#f0c792" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.4 15.4 C36.1 13.8 36.2 12.6 36.6 11.6" fill="none" stroke="#f0c792" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g><g transform="matrix(-1 0 0 1 48 0)"><g transform="translate(33 31.6) scale(0.85) translate(-29.5 -36)"><path d="M29.5 36 C30 28 33 22 37 17" fill="none" stroke="#c98d55" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M33.4 24.4 C36.8 24.4 39.6 22.8 41.6 20" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.6 17.8 C35.6 15.2 35.6 12.6 36.6 9.8" fill="none" stroke="#c98d55" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M30.6 31 C31.2 26.4 32.8 22.8 35 19.8" fill="none" stroke="#f0c792" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M36.4 15.4 C36.1 13.8 36.2 12.6 36.6 11.6" fill="none" stroke="#f0c792" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></g></g><path d="M5.5 40 A21 21 0 0 1 42.5 40" fill="none" stroke="#c4473e" stroke-width="3.6" stroke-linecap="round"/><path d="M8 36.2 A21 21 0 0 1 16 31.2" fill="none" stroke="#e6766b" stroke-width="1.1" stroke-linecap="round"/></svg>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path class="mute-line" d="M4 4l16 16"/></svg>
+</button>
+
+
+<!-- Intro: tap to light the tree (also lets the music start) -->
+<div class="gate" id="gate" hidden>
+  <div class="gate-inner">
+    <svg class="gate-star" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 8.8l6.1-.7z"/></svg>
+    <p class="gate-kicker" data-i18n="gateKicker">Christmas 2026</p>
+    <p class="gate-title" data-i18n="title">My 2026 Tree</p>
+    <button class="btn btn-primary gate-btn" id="lightBtn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 8.8l6.1-.7z"/></svg>
+      <span data-i18n="lightTree">Light the tree</span>
+    </button>
+    <p class="gate-note">
+      <svg class="gate-note-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>
+      <span data-i18n="soundOn">There's music, so turn your sound on.</span>
+    </p>
+  </div>
+</div>
+
+<!-- Onboarding tour: a coachmark overlay with a spotlight and a bubble.
+     All content is injected by the tour logic in app.js. -->
+<div class="tour-overlay" id="tourOverlay" hidden>
+  <div class="tour-spot" id="tourSpot"></div>
+  <!-- hand-drawn arrow from the bubble to the spot; drawn pointing right,
+       rotated by app.js to face the target -->
+  <div class="tour-arrow" id="tourArrow" hidden aria-hidden="true">
+    <svg viewBox="0 0 52 30" width="52" height="30">
+      <path d="M4 19 C 13 10, 24 25, 44 14" />
+      <path d="M35 7.5 L45 13.5 L37.5 22" />
+    </svg>
+  </div>
+  <div class="tour-bubble" id="tourBubble" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourBody">
+    <h3 class="tour-title" id="tourTitle"></h3>
+    <p class="tour-body" id="tourBody"></p>
+    <div class="tour-foot">
+      <div class="tour-dots" id="tourDots" role="img"></div>
+      <div class="tour-actions">
+        <button class="tour-skip" id="tourSkip" type="button" data-i18n="skip">Skip</button>
+        <button class="tour-next" id="tourNext" type="button">Next</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Replay (docs/gameplay.md 2.5): the veil keeps hands off the
+     tree while it plays. -->
+<div class="show-veil" id="showVeil" hidden></div>
+<button class="btn btn-quiet show-exit" id="showExit" type="button" hidden data-i18n="exitReplay">Exit replay</button>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<!-- Opened inside WeChat, Xiaohongshu and the like (docs/design.md section 5):
+     that app's browser keeps its own storage, may clear it, and often can't
+     download. Shown on top of everything, the gate included, until dismissed. -->
+<div class="inapp" id="inapp" role="note" hidden>
+  <p class="inapp-text" data-i18n-html="inApp">You're inside an app. Tap <strong>⋯</strong> at the top right and open this page in your browser, so your tree is kept there.</p>
+  <button class="icon-btn inapp-close" type="button" id="inappClose" aria-label="Dismiss" data-i18n-attr="aria-label:dismiss">×</button>
+</div>
+
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
