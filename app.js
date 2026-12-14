@@ -432,6 +432,11 @@
   const inPool = (e) => !e.sample || demo;
   let busy = false, introDone = false;
   let showing = false;   // Replay is playing (see "Replay")
+  // Phones and tablets: the scene (glows, two snow layers) repainted at full
+  // Retina size every frame kept the GPU busy enough to heat an iPhone. There
+  // the canvases are drawn at 1.5x at most, and the idle scene at ~30 fps.
+  const LOW_POWER = matchMedia("(pointer: coarse)").matches;
+  const canvasDpr = () => Math.min(LOW_POWER ? 1.5 : 2, window.devicePixelRatio || 1);
 
   const stage = $("stage");
   const topEl = document.querySelector(".top");
@@ -1985,7 +1990,7 @@
   }
 
   function buildSnow() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = canvasDpr();
     for (const cv of [snow, snowFront]) { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const area = innerWidth * innerHeight;
@@ -3447,8 +3452,17 @@
   // backdrop: barely visible, yet the blur is recomputed every time the canvas
   // changes. ~15 fps is plenty there and saves the GPU and the battery.
   const VIEWER_FRAME_MS = 66;
+  // On a phone the idle scene (slow turn, falling snow) runs at ~30 fps; a drag,
+  // a spin, a fling or the intro still get every frame. 30, not 33: frames come
+  // every 16.7 ms and a little jitter must not drop it to 20 fps.
+  const IDLE_FRAME_MS = 30;
   function frame(now) {
-    if ((photoDialog.open || cardDialog.open) && !showing && now - lastT < VIEWER_FRAME_MS) {
+    // the finale covers the whole page with an opaque layer of its own
+    if (Film.on) { lastT = now; requestAnimationFrame(frame); return; }
+    const viewer = (photoDialog.open || cardDialog.open) && !showing;
+    const lively = (drag && drag.moved) || spin || Math.abs(vel) > 0.02 || tweens.length || intro.fx;
+    const minGap = viewer ? VIEWER_FRAME_MS : LOW_POWER && !lively ? IDLE_FRAME_MS : 0;
+    if (minGap && now - lastT < minGap) {
       requestAnimationFrame(frame);
       return;
     }
@@ -6959,7 +6973,7 @@
     const r = { width: stage.offsetWidth, height: stage.offsetHeight };
     if (!r.width) return;
     W = r.width; H = r.height; U = W / 500;
-    DPR = Math.min(2, window.devicePixelRatio || 1);
+    DPR = canvasDpr();
     treeCanvas.width = Math.round(W * DPR); treeCanvas.height = Math.round(H * DPR);
     giftFront.width = treeCanvas.width; giftFront.height = treeCanvas.height;
     assignSlots();
