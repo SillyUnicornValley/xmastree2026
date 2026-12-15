@@ -1647,3 +1647,11 @@ body.showing .viewer::backdrop { background: rgba(5, 10, 14, .5); backdrop-filte
 
   .sheet-inner { max-height: calc(100dvh - 16px); padding: 16px 20px 14px; gap: 12px; }
 }
+
+/* Phones and tablets: animating a filter repaints it on every screen refresh,
+   which kept the GPU busy (and the phone warm) for a small star. There the
+   star keeps a steady glow; its halo still breathes and it still floats. */
+@media (pointer: coarse) {
+  .star-art { animation: none; }
+  .star-lp { animation: lp-turn 8s ease-in-out infinite; }
+}

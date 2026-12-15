@@ -485,6 +485,9 @@
   // the canvases are drawn at 1.5x at most, and the idle scene at ~30 fps.
   const LOW_POWER = matchMedia("(pointer: coarse)").matches;
   const canvasDpr = () => Math.min(LOW_POWER ? 1.5 : 2, window.devicePixelRatio || 1);
+  // The lights tree is only soft glows, which look the same at 1x; its ~1,600
+  // overlapping glow sprites a frame are the heaviest thing the page draws.
+  const treeDpr = () => (LOW_POWER && treeStyle === "lights" ? 1 : canvasDpr());
 
   const stage = $("stage");
   const topEl = document.querySelector(".top");
@@ -1686,7 +1689,7 @@
     const warm = "255,214,150", gold = "255,190,90", white = "255,240,214", red = "255,110,96", green = "150,230,150";
     // 3 garlands of nG lights plus nS scattered ones. Much past this the
     // garlands blur into solid ribbons and the frame cost starts to show.
-    const nG = 255, nS = 495;
+    const nG = LOW_POWER ? 190 : 255, nS = LOW_POWER ? 330 : 495; // a phone's tree is small: fewer lights look as dense
     for (let s = 0; s < 3; s++) for (let k = 0; k < nG; k++) {
       const q = (k + 0.5) / nG;
       // g: which garland this light sits on, so a wave can run along it
@@ -1854,13 +1857,13 @@
     };
     mound(G.cx - G.R * 0.1, G.groundY - G.R * 0.02, G.R * 1.22, G.R * 0.2, "#dfe7ea", 3);
     mound(G.cx + G.R * 0.12, G.groundY + G.R * 0.06, G.R * 1.0, G.R * 0.14, "#f1f5f6", 4);
-    paper = { W, H, x0, y0, w, h, layers, ground: gc };
+    paper = { W, H, D: DPR, x0, y0, w, h, layers, ground: gc };
   }
   function withGrow(c, G, fn) {
     c.save(); c.translate(G.cx, G.baseY); c.scale(grow, grow); c.translate(-G.cx, -G.baseY); fn(); c.restore();
   }
   function bodyPaper(c, G) {
-    if (!paper || paper.W !== W || paper.H !== H) buildPaper();
+    if (!paper || paper.W !== W || paper.H !== H || paper.D !== DPR) buildPaper();
     // A plain sin(rot) sways at ~57 s per cycle and lingers near each end, so
     // the tree looked frozen for long stretches. Sway twice as often along a
     // softened triangle wave: near-constant speed, with only a brief rounded turn.
@@ -2038,7 +2041,7 @@
   }
 
   function buildSnow() {
-    const dpr = canvasDpr();
+    const dpr = LOW_POWER ? 1 : canvasDpr(); // soft dots: 1x is enough on a phone, and these two cover the whole screen
     for (const cv of [snow, snowFront]) { cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; }
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const area = innerWidth * innerHeight;
@@ -4150,6 +4153,7 @@
     treeStyle = s;
     document.body.dataset.tree = s;
     if (save) lsSet("tree2026.treeStyle", s);
+    if (W && treeDpr() !== DPR) fitStage(); // the lights tree is drawn at 1x on a phone
     segSet("tree", s);
   }
   document.querySelectorAll(".seg").forEach((seg) => seg.addEventListener("click", (ev) => {
@@ -6749,7 +6753,7 @@
     const r = { width: stage.offsetWidth, height: stage.offsetHeight };
     if (!r.width) return;
     W = r.width; H = r.height; U = W / 500;
-    DPR = canvasDpr();
+    DPR = treeDpr();
     treeCanvas.width = Math.round(W * DPR); treeCanvas.height = Math.round(H * DPR);
     giftFront.width = treeCanvas.width; giftFront.height = treeCanvas.height;
     assignSlots();
