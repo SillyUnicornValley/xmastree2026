@@ -833,6 +833,19 @@ dialog::backdrop { background: rgba(5, 10, 14, .62); backdrop-filter: blur(3px);
   overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
 }
 .all-when { flex: none; font-size: var(--t-xs); color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+/* ⭐ in the finale: a star at the row's right end, its own button */
+.all-list li.has-star { position: relative; }
+.all-list li.has-star .all-row { padding-right: 52px; }
+.all-star {
+  position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+  width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; cursor: pointer;
+  font-size: 22px; line-height: 1; color: #b9ab95;
+  transition: color .15s, background .15s, transform .15s;
+}
+.all-star:hover, .all-star:focus-visible { background: rgba(45,38,32,.07); color: #a8893f; outline: none; }
+.all-star[aria-pressed="true"] { color: #d9a531; }
+.all-star:active { transform: translateY(-50%) scale(.9); }
+.all-feature { margin: -4px 0 0; font-size: var(--t-sm); color: #a8893f; font-variant-numeric: tabular-nums; }
 .all-empty { margin: 2px 0; text-align: center; color: var(--ink-soft); font-size: var(--t-sm); }
 
 /* ---------- Keep your tree (export / import) ---------- */
@@ -884,6 +897,7 @@ dialog::backdrop { background: rgba(5, 10, 14, .62); backdrop-filter: blur(3px);
 /* ---------- Viewers ---------- */
 .viewer::backdrop { background: rgba(5, 10, 14, .78); backdrop-filter: blur(5px); }
 .viewer-inner { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 16px; }
+.btn-star[aria-pressed="true"] { color: #f4c46a; border-color: rgba(244,196,106,.55); }
 .viewer-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; position: relative; z-index: 10; }
 
 /* polaroid: white frame, the photo "develops", a handwritten line below */
