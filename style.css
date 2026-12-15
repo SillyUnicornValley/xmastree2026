@@ -590,11 +590,7 @@ body.pre-intro .orn:not(.is-drop) .orn-swing { opacity: 0; }
 .btn-quiet:hover { color: var(--frost); border-color: rgba(233,238,240,.32); }
 .btn[disabled] { opacity: .55; cursor: progress; }
 .btn-ic { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
-/* Play's triangle is solid */
-.btn-ic-play { width: 14px; height: 14px; fill: currentColor; stroke: none; margin-left: -2px; }
-#openPlay[aria-expanded="true"] { color: var(--frost); border-color: rgba(233,238,240,.32); }
-
-/* Play's two choices, in a small card above the Play button (app.js places it) */
+/* Play and music: a small card above the music button (app.js places it) */
 .play-menu {
   position: fixed; z-index: 20; width: max-content; max-width: calc(100vw - 16px);
   display: grid; gap: 4px; padding: 6px; border-radius: 16px;
@@ -616,7 +612,6 @@ body.pre-intro .orn:not(.is-drop) .orn-swing { opacity: 0; }
   fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round;
 }
 .play-menu .pm-tri { fill: currentColor; stroke-width: 1.2; }
-.play-menu .pm-music { display: none; }
 .play-menu .pm-music[aria-checked="false"] svg { color: var(--frost-dim); }
 .play-menu strong { display: block; font-weight: 600; font-size: var(--t-md); }
 .play-menu small { display: block; color: var(--frost-dim); font-size: var(--t-sm); }
@@ -635,38 +630,14 @@ body.pre-intro .orn:not(.is-drop) .orn-swing { opacity: 0; }
   position: fixed; z-index: 4; left: 0; right: 0; margin: 0 auto; width: fit-content;
   bottom: var(--dock-bottom);
 }
-/* Out of flow, so .dock-wrap is exactly as wide as the primary bar and stays
-   centred. The secondary bar sits in the bottom-right corner instead, in line
-   with the music and decoration buttons, so everything optional lives in one
-   place. `width: max-content` because a fixed box with only `right` set has no
-   width to shrink into, and without it every button wraps onto its own line. */
-.dock-side {
-  position: fixed; z-index: 4; width: max-content;
-  /* clears the two round buttons and their gaps */
-  right: calc(var(--edge) + 2 * (var(--ctl) + var(--round-gap)));
-  /* same bottom as the primary bar so the two pills' buttons share one
-     centre line (both pills have identical padding + border). */
-  bottom: var(--dock-bottom);
-}
-/* As the window narrows, app.js (layoutDock) measures the bars and sets
+/* As the window narrows, app.js (layoutDock) measures the bar and sets
    body[data-dock] to the first stage that still fits:
-     1  one row: primary centred, secondary bar + round buttons in the corner
-     2  the round buttons step up a row, above the secondary bar
-     3  the primary bar also slides off centre towards the secondary one
-        (--dock-shift), so the two pills stay side by side for longer
-     4  the secondary bar steps up a row and the round buttons stay beside
-        it (phones: two rows in all instead of three)
-     5  as 4, but the round buttons step up once more, above the secondary bar
-   --row-h is the measured height of the bottom bar (the draw bar wraps to two
-   rows on phones). Without the script it stays at stage 1. */
-/* shifted with left/right, not translate: a transform would make .dock-wrap the
-   containing block of the fixed .dock-side inside it */
+     1  one row: the bar centred, the round buttons in the corner
+     2  the round buttons step up a row, above the bar's line
+   --row-h is the measured height of the bottom bar. Without the script it
+   stays at stage 1. */
 .dock-wrap { left: var(--dock-shift, 0px); right: calc(-1 * var(--dock-shift, 0px)); }
-body[data-dock="2"] .dock-side, body[data-dock="3"] .dock-side, body[data-dock="5"] .dock-side { right: var(--edge); }
-body[data-dock="2"], body[data-dock="3"] { --corner-bottom: calc(var(--dock-bottom) + var(--row-h, var(--dock-h)) + 8px); }
-body[data-dock="4"] .dock-side, body[data-dock="5"] .dock-side { bottom: calc(var(--dock-bottom) + var(--row-h, var(--dock-h)) + 8px); }
-body[data-dock="4"] { --corner-bottom: calc(var(--dock-bottom) + var(--row-h, var(--dock-h)) + 8px + var(--dock-pad) + 1px); }
-body[data-dock="5"] { --corner-bottom: calc(var(--dock-bottom) + var(--row-h, var(--dock-h)) + var(--dock-h) + 16px); }
+body[data-dock="2"] { --corner-bottom: calc(var(--dock-bottom) + var(--row-h, var(--dock-h)) + 8px); }
 
 /* ---------- Add sheet ---------- */
 dialog { padding: 0; border: 0; color: inherit; background: none; max-width: 100vw; max-height: 100dvh; }
@@ -1130,15 +1101,6 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
      crowded the right-hand side of the header */
   .subtitle { grid-area: 2 / 1; max-width: 17em; margin: 0; font-size: var(--t-sm); line-height: 1.45; }
   .count-num { font-size: 24px; }
-  /* Play is a round button like the two beside it: the label is still there
-     for screen readers, and the bottom row keeps room for all three. */
-  .dock-side { padding: 0; border: 0; background: none; backdrop-filter: none; bottom: var(--round-bottom); }
-  .dock-side #openPlay {
-    width: var(--ctl); height: var(--ctl); min-height: 0; padding: 0; justify-content: center; border-radius: 50%;
-    background: var(--glass); border-color: var(--line); color: var(--candle); backdrop-filter: blur(8px);
-  }
-  .dock-side #openPlay > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .dock-side .btn-ic-play { width: 16px; height: 16px; margin: 0 0 0 3px; }
   /* One row (body[data-dock="phone"], set by layoutDock): keep on the left,
      the bar centred, and the two buttons in reindeer headbands together on
      the right, the look and then music (which also holds Play). Everything a size smaller (--ctl 38px) and the bar loses its pill,
@@ -1147,12 +1109,7 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
      reindeer headbands stick up above the round buttons) */
   :root { --dock-clear: 16px; --ctl: 38px; --dock-pad: 0px; --round-gap: 8px; --edge: max(12px, env(safe-area-inset-right)); }
   .dock { background: none; border-color: transparent; backdrop-filter: none; }
-  /* Play is folded into the music button here (app.js, menuAnchor): it opens
-     the Play menu, which then also holds the music switch */
-  body[data-dock="phone"] .dock-side { display: none; }
-  body[data-dock="phone"] .play-menu .pm-music { display: flex; }
   body[data-dock="phone"] .music-btn { right: var(--edge); bottom: var(--round-bottom); }
-  body[data-dock="phone"] .music-btn[aria-expanded="true"] { border-color: rgba(233,238,240,.32); }
   body[data-dock="phone"] .keep-btn { left: max(12px, env(safe-area-inset-left)); }
   body[data-dock="phone"] .deco-btn { right: calc(var(--edge) + var(--ctl) + var(--round-gap)); bottom: var(--round-bottom); }
   /* The hat and headbands shrink with the buttons, 38/42, every length of
@@ -1216,6 +1173,7 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
   backdrop-filter: blur(8px);
 }
 .music-btn svg:not(.btn-antlers) { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.music-btn[aria-expanded="true"] { border-color: rgba(233,238,240,.32); }
 .music-btn .mute-line { display: none; }
 .music-btn[aria-pressed="false"] { color: var(--frost-dim); }
 .music-btn[aria-pressed="false"] .mute-line { display: inline; }
@@ -1624,7 +1582,6 @@ body.showing .viewer::backdrop { background: rgba(5, 10, 14, .5); backdrop-filte
   .stage { flex: none; max-width: none; --u: min(100vw, calc((var(--view-h, 100dvh) - 4px) * 0.8 / 0.9)); }
 
   .dock-wrap { left: auto; right: var(--edge); margin: 0; }
-  .dock-side { right: calc(var(--edge) + 2 * (var(--ctl) + var(--round-gap))); bottom: var(--row2); }
   .keep-btn { left: max(16px, env(safe-area-inset-left)); }
 
   /* "Make it yours" is a panel down the left side; the tree steps right to
@@ -1636,8 +1593,8 @@ body.showing .viewer::backdrop { background: rgba(5, 10, 14, .5); backdrop-filte
   }
   .stage-wrap { transition: transform .45s var(--ease-out); }
   body.deco-open .stage-wrap { transform: translateX(min(150px, 18vw)) scale(.9); }
-  .dock-wrap, .dock-side { transition: opacity .3s; }
-  body.deco-open .dock-wrap, body.deco-open .dock-side { opacity: 0; pointer-events: none; }
+  .dock-wrap { transition: opacity .3s; }
+  body.deco-open .dock-wrap { opacity: 0; pointer-events: none; }
 
   /* Card and photo viewers: the buttons stand to the right instead of below,
      so the letter or the photo gets the whole height. */

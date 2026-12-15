@@ -92,8 +92,8 @@
     { date: "2026-07-26", photo: "xm-07-catbox", caption: ["Overtime has got fat.", "「加班」胖了。"] },
     { date: "2026-08-19", star: 1, memory: ["Three months of work on a project, and it was cancelled. Cried for one stop on the metro, then went back to work.", "做了三个月的项目黄了。在地铁上哭了一站，下车接着上班。"] },
     { date: "2026-08-20", star: 1, thanksTo: ["my flatmate Lin", "室友小林"], thanksWhy: ["You didn't ask anything that night. You just made me a bowl of noodles.", "那天晚上什么都没问，煮了一碗面给我。"] },
-    { date: "2026-08-23", photo: "xm-08-riverside", caption: ["That weekend I sat by the river for a while.", "那个周末，去江边坐了一会儿。"] },
-    { date: "2026-09-10", photo: "xm-11-cake", caption: ["My colleagues threw me a surprise birthday.", "同事们偷偷给我过了生日。"] },
+    { date: "2026-08-23", photo: "xm-08-laugh", caption: ["That weekend Lin dragged me down to the river. The wind was so strong we laughed all the way.", "那个周末，小林拉我去江边，风大得睁不开眼，笑了一路。"] },
+    { date: "2026-09-10", photo: "xm-11-dinner", caption: ["On my birthday the team took me out for hotpot.", "生日那天，同事们拉我去吃了顿火锅。"] },
     { date: "2026-09-25", photo: "xm-09-mooncake", caption: ["Mid-Autumn away from home. A mooncake on my own.", "中秋没回家，一个人吃了块月饼。"] },
     { date: "2026-11-15", memory: ["My first pay rise. Treated myself to a proper dinner.", "第一次加薪，请自己吃了顿好的。"] },
     { date: "2026-12-01", photo: "xm-12-cat-window", caption: ["Overtime waits on the windowsill for me now.", "「加班」已经会在窗台上等我回家了。"] },
@@ -2154,7 +2154,7 @@
                    : Math.min(innerWidth - 24, Math.max(dr.width + 240, innerWidth * (small() ? 0.94 : 0.72)));
     const sx = land ? Math.min(innerWidth - 12 - w, Math.max(12, (dr.left + dr.right - w) / 2)) : (innerWidth - w) / 2;
     list.push({ key: "sill", x: sx, y: dr.bottom + SILL_GAP, w, max: small() ? 10 : 13, edge: flatEdge(w, 60), decor: "sill" });
-    for (const [key, id] of [["deco", "decoBtn"], ["music", "musicBtn"], ["dockSide", "dockSide"]]) {
+    for (const [key, id] of [["deco", "decoBtn"], ["music", "musicBtn"]]) {
       // the look and music buttons wear reindeer headbands that shake on hover:
       // mid-shake the cap goes away (its snow is shaken off) and
       // starts again from nothing once the head is still
@@ -4445,22 +4445,49 @@
   // F full screen, H hide the bar.
   const Film = (() => {
     const MULT = 2;                 // film lights per tree light: crisper letters
-    const AUTO = 8;                 // none starred: how many it picks to show big
     // The timeline, in seconds. Only I0 is fixed: the rest is worked out from
     // this tree in plan(). I0: the name is gone, the first part begins.
-    // WAVE: the last ornament is on, a wave of light runs up the tree; STAR:
-    // the star lights. Y26, Y27: the lights spell 2026, and its 6 turns into a
-    // 7. HOME: the lights go back onto the tree. END: the star lights again and
-    // the last words come up. OUT: the last frame, held, where a recording stops.
+    // The wishes never hang on the tree: each one flies up into the star, and
+    // the star is made of them. WAVE: a wave of light runs up the tree to meet
+    // the last wish; STAR: it lands and the star lights (with no wishes: the
+    // wave lights it). Y26: the tree turns to snow, its ornaments and lights
+    // falling away. Y27: only the star is left, and the music changes key.
+    // HOME: some of the snow rises into a small new tree, a 2027 sapling, and
+    // the star comes down onto it. END: the star lights again and the last
+    // words come up. OUT: the last frame, held, where a recording stops.
     const T = { I0: 3.4, WAVE: 30, STAR: 30.8, Y26: 33, Y27: 35.2, HOME: 37.8, END: 40.2, OUT: 46.7 };
-    const WAVE_UP = 0.8;            // how long the wave takes to run up
-    const PEN = 1.8;                // how long the pen takes over the first card
+    // The beam: a light that winds round the tree from its foot to its tip,
+    // lighting it as it climbs, then goes into the star. Each wish becomes
+    // one; the last lights the star (with no wishes, a beam of its own does).
+    const WAVE_UP = 2.1;            // a beam: round the tree and into the star
+    const CLIMB = 1.8;              // of which, winding up the tree
+    const TURNS = 1.6;              // how many times it goes round
+    const WISH_IN = 0.6;            // a wish, from where it was to the tree's foot
+    const PAUSE = 0.5;              // a breath after it lands, before the next one
+    const HANG = 1.6;               // a big one, from where it was shown to its spot on the tree
+    const WISH_FLY = WISH_IN + WAVE_UP; // a wish, from where it was into the star
+    const SAPLING = 0.5;            // the 2027 tree, as a share of the full one
+    const SNOW_RGB = "235,242,255"; // the tree's lights, once they fall as snow
     // The three parts, in the order the film tells them, and the line that
     // opens each one. (CHAPTERS and TREE_WORDS are set again in the page's
     // language each time the finale starts, see localizeFilm)
-    const chapters = () => [["keep", tr("chKeep")], ["thanks", tr("chThanks")], ["hope", tr("chHope")]];
+    // First what was seen (the photos, quickly, one after another), then what
+    // is said: what I keep, whom I thank, what I wish for.
+    const chapters = () => [["photo", tr("chPhotos")], ["keep", tr("chKeep")], ["thanks", tr("chThanks")], ["hope", tr("chHope")]];
     let CHAPTERS = chapters();
-    const chapterOf = (e) => (e.kind === "photo" ? "keep" : { memory: "keep", thanks: "thanks", hope: "hope" }[cardType(e)]);
+    const chapterOf = (e) => (e.kind === "photo" ? "photo" : { memory: "keep", thanks: "thanks", hope: "hope" }[cardType(e)]);
+    // The most each part shows big, as much as it can carry: handwriting is
+    // slow, credits are quick, and the wishes keep the climax for the last one.
+    const BIG = { photo: 8, keep: 3, thanks: 5, hope: 3 };
+    // How the words are shown big: a memory is written by the pen straight
+    // onto the night, a thank-you rolls past like a film's end credits, a wish
+    // is written in light. (Each part has its own way: photos are seen,
+    // memories written down, thanks given, wishes made.)
+    const INK_OUT = 0.6;            // written words gathering up, into an envelope or a light
+    const ROLL = 7.0;               // a thank-you, from the bottom of the roll to the top
+    const CREDIT_GAP = 3.2;         // and the next one comes up this long after it
+    const TITLE = 2.4;              // a part's line, on screen
+    const BREATH = 0.6;             // a pause between parts
     // when it happened: the date written on it, else when it was hung
     const when = (e) => {
       const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(e.date || "");
@@ -4474,9 +4501,10 @@
     // The ones shown big, one by one: the ⭐ ones (at most n, in the film's
     // order). None starred: its own pick of n, the best of each part first,
     // then photos and the longer cards, mixed, spread over the months.
+    // Which ones are shown big: every one, if there are n or fewer; else the
+    // starred ones first, and the rest picked to fill up to n.
     function picks(list, n = FEATURE_MAX) {
-      const starred = list.filter((e) => e.feature);
-      if (starred.length) return new Set(starred.slice(0, n));
+      if (list.length <= n) return new Set(list);
       const words = (e) => (e.kind === "photo" ? (e.caption || "").length : cardLen(e));
       const score = (e) => (e.kind === "photo" ? 3 + (e.caption ? 1 : 0) : 0) + Math.min(3, words(e) / 40);
       const month = (e) => new Date(when(e)).getMonth();
@@ -4486,7 +4514,9 @@
         perMonth.set(month(e), (perMonth.get(month(e)) || 0) + 1);
         perKind.set(e.kind, (perKind.get(e.kind) || 0) + 1);
       };
+      for (const e of list.filter((e) => e.feature).slice(0, n)) take(e);
       for (const [ch] of CHAPTERS) {
+        if (list.some((e) => out.has(e) && chapterOf(e) === ch)) continue;
         const best = list.filter((e) => chapterOf(e) === ch).sort((a, b) => score(b) - score(a))[0];
         if (best && out.size < n) take(best);
       }
@@ -4705,14 +4735,17 @@
     function prep(list) {
       if (!particles) buildParticles();
       layout();
-      const N = list.length, rnd = seeded(5);
+      const rnd = seeded(5);
+      // only what hangs takes a spot on the tree: the wishes go to the star
+      const onTree = list.filter((e) => !PLAN.at.get(e.id)?.wish), N = Math.max(1, onTree.length);
       const sz = clamp(0.25 - Math.max(0, N - 16) * 0.002, 0.16, 0.25);
       // slots in a shuffled order, so arrivals land all over the tree, not top down
-      const slot = list.map((_, i) => i);
+      const slot = onTree.map((_, i) => i);
       for (let i = slot.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [slot[i], slot[j]] = [slot[j], slot[i]]; }
+      const slotOfE = new Map(onTree.map((e, i) => [e.id, slot[i]]));
       S.orns = list.map((e, k) => ({
         e, k, kind: e.kind, col: ENV[cardColor(e)] || ENV["c-paper"], gold: cardColor(e) === "c-berry",
-        ht: Math.sqrt(0.17 * 0.17 + (0.95 * 0.95 - 0.17 * 0.17) * (slot[k] + 0.5) / N), th: slot[k] * 2.399963 + 0.4,
+        ht: Math.sqrt(0.17 * 0.17 + (0.95 * 0.95 - 0.17 * 0.17) * ((slotOfE.get(e.id) ?? 0) + 0.5) / N), th: (slotOfE.get(e.id) ?? 0) * 2.399963 + 0.4,
         rel: e.kind === "card" ? sz * 0.92 : sz, mode: "hidden",
         img: e.kind === "photo" ? filmImgs.get(e.id) || null : null,          // the square one, on the tree
         full: e.kind === "photo" ? filmBig.get(e.id) || filmImgs.get(e.id) || null : null, // the whole photo, shown big
@@ -4724,20 +4757,27 @@
       S.dots = [];
       for (const p of particles) for (let m = 0; m < MULT; m++) {
         S.dots.push({ p, s: p.s * (m ? 0.8 : 1), col: p.col, ph: rnd() * TAU, sp: 1 + rnd() * 2, dl: rnd() * 0.45, sw: (rnd() - 0.5) * 2,
-          mode: "tree", x: 0, y: 0, z: 0, a: 0, k: 1, lk: 1, lk0: 1, lk1: 1, litAt: Infinity, own: 0 });
+          mode: "tree", x: 0, y: 0, z: 0, a: 0, k: 1, lk: 1, lk0: 1, lk1: 1, litAt: Infinity, snow: 0 });
       }
       // each light belongs to the nearest ornament on the cone, and comes on when that one lands
       const cone = (h, th) => [h * Math.cos(th), h * Math.sin(th), h * 1.4];
-      const slots = S.orns.map((o) => cone(o.ht, o.th));
-      for (const d of S.dots) {
+      const hung = S.orns.filter((o) => !o.wish), slots = hung.map((o) => cone(o.ht, o.th));
+      S.dots.forEach((d, i) => {
         const q = cone(d.p.h * (d.p.o || 1), d.p.th);
         let best = 0, bd = Infinity;
         for (let i = 0; i < slots.length; i++) {
           const s = slots[i], dd = (s[0] - q[0]) ** 2 + (s[1] - q[1]) ** 2 + (s[2] - q[2]) ** 2;
           if (dd < bd) { bd = dd; best = i; }
         }
-        d.own = best; d.litAt = S.orns.length ? S.orns[best].land + 0.05 + Math.sqrt(bd) * 1.4 : Infinity;
-      }
+        // nothing hangs (only wishes): the wave up the tree lights them
+        d.litAt = hung.length ? hung[best].land + 0.05 + Math.sqrt(bd) * 1.4 : T.WAVE + (1 - d.p.h) * CLIMB; // h is from the tip down
+        // one in three becomes the 2027 sapling; the rest stay snow
+        d.sap = i % 3 === 0;
+        d.fallAt = T.Y26 + d.p.h * 0.6 + rnd() * 0.7; // the top lets go first
+      });
+      // with no wishes, a beam of its own lights the star
+      S.beam = S.orns.some((o) => o.wish) ? null : { t0: T.WAVE, t1: T.STAR, inDur: 0, fx: null };
+      if (S.beam) beamStart(S.beam, null);
       S.snow = Array.from({ length: 150 }, () => ({ x: rnd(), y: rnd(), r: 0.5 + rnd() * 1.8, v: 0.015 + rnd() * 0.04, ph: rnd() * TAU }));
       S.rot = 0.3; S.grow = 0.8; S.star = 0; S.starV = 0; S.starPop = 0; S.starB = 1; S.starHop = 0; S.starRot = 0; S.starFloat = 0; S.starOut = 0; S.starYaw = 0; S.dim = 1;
     }
@@ -4761,12 +4801,11 @@
     }
     // its size and its spot: as big as the stage allows, whole on screen
     function spawnSpot(o) {
+      if (o.credit) { if (!o.cl) creditLay(o); return; }
+      if (o.ink) { inkLay(o); return; }
       const St = stage();
       let w = St.w;
-      if (o.kind === "card") {
-        o.lay = layFull(o, w, St.h);
-        o.h = o.lay.h;
-      } else {
+      {
         const lay = (w) => {
           const im = o.full, ar = im ? cl(im.naturalHeight / im.naturalWidth, 0.75, 1.34) : 1;
           const p = w * 0.055, iw = w - 2 * p, ih = iw * ar, cs = w * (window.I18N.lang === "zh" ? 0.056 : 0.068), capF = `600 ${cs}px Caveat, ${HAND_CJK}, cursive`;
@@ -4782,49 +4821,65 @@
       o.ww = w;
       o.sx = St.cx;
       o.sy = Math.min(St.cy, St.bot - o.h / 2);
-      if (o.tucks) { o.ew = w * 0.5; o.eoy = o.h / 2 - o.ew * 0.68 * 0.3; } // its envelope, behind the card's foot
-    }
-    // a card's own words, every part it has, sized to fit
-    function layFull(o, w, maxH) {
-      const c = S.c, e = o.e, pad = w * 0.08, bw = w - 2 * pad;
-      const parts = [[tr("memoryLabel").toUpperCase(), e.memory], [tr("hopeLabel").toUpperCase(), e.hope],
-        [e.thanksTo ? tr("thankYouTo", { name: e.thanksTo }).toUpperCase() : "", e.thanksWhy]].filter(([lab, b], i) => (b || "").trim() || (i === 2 && lab));
-      let fs = w * (window.I18N.lang === "zh" ? 0.066 : 0.08), lay;
-      for (;;) {
-        const bodyF = `600 ${fs}px Caveat, ${HAND_CJK}, cursive`, labF = `600 ${Math.max(9, fs * 0.42)}px Figtree, ${SANS_CJK}, sans-serif`, lh = fs * 1.14;
-        const blocks = parts.map(([lab, b]) => ({ lab, lines: (b || "").trim() ? wrap(c, (b || "").trim().replace(/\s+/g, " "), bodyF, bw) : [] }));
-        let h = pad * 1.2 + fs * 1.4; // top, and the signature
-        for (const b of blocks) h += (b.lab ? fs * 0.75 : 0) + b.lines.length * lh + fs * 0.45;
-        lay = { h, blocks, bodyF, labF, lh, fs, pad };
-        if (h <= maxH || fs <= w * 0.045) break;
-        fs *= 0.92;
-      }
-      // still too long at the smallest size: cut the longest part, with "…"
-      while (lay.h > maxH) {
-        const b = lay.blocks.reduce((m, x) => (x.lines.length > m.lines.length ? x : m));
-        if (b.lines.length <= 1) break;
-        b.lines.pop();
-        b.lines[b.lines.length - 1] = cutEnd(b.lines[b.lines.length - 1]);
-        lay.h -= lay.lh;
-      }
-      c.font = lay.bodyF;
-      for (const b of lay.blocks) b.ws = b.lines.map((ln) => c.measureText(ln).width);
-      return lay;
     }
     function slotOf(o, G) { return project(o.ht, o.th + S.rot, G, 1.03); }
+    // the star's middle (drawStar draws it there)
+    function starXY(G) {
+      const base = G.R * 0.42;
+      return { x: G.cx, y: G.apexY - base * 0.3 - S.starOut * S.vh * 0.35 + (S.starHop + S.starFloat) * base };
+    }
+    // A beam's way up: from the tree's foot (h 0.98) round and up to its tip,
+    // a little outside the ornaments, then into the star. b: { t0, t1, inDur,
+    // th0, fx, fy }; inDur is the time it takes to come to the foot first (a
+    // wish, from where it was shown). Returns [x, y, z, h]: h where it is on
+    // the tree while it climbs, else null.
+    const helix = (u, th0, G) => project(lerp(0.98, 0.04, u), th0 + u * TURNS * TAU + S.rot, G, 1.14);
+    function beamAt(b, G, t) {
+      const tc = b.t0 + b.inDur;
+      if (t < tc) {
+        const k = ease(seg(t, b.t0, tc)), p = helix(0, b.th0, G);
+        return [lerp(b.fx, p.x, k), lerp(b.fy, p.y, k), lerp(1, p.z, k), null];
+      }
+      if (t < tc + CLIMB) {
+        const v = seg(t, tc, tc + CLIMB), u = (v + ease(v)) / 2, p = helix(u, b.th0, G);
+        return [p.x, p.y, p.z, lerp(0.98, 0.04, u)];
+      }
+      const k = easeOut(seg(t, tc + CLIMB, b.t1)), p = helix(1, b.th0, G), s = starXY(G);
+      return [lerp(p.x, s.x, k), lerp(p.y, s.y, k), 1, null];
+    }
+    // where a beam starts round the tree: in front, on the side it comes from
+    function beamStart(b, G) {
+      const tc = b.t0 + b.inDur, view = b.fx == null ? -0.6 : cl((b.fx - G.cx) / Math.max(1, G.R), -1, 1) * 0.9;
+      b.th0 = view - (0.3 + 0.22 * tc); // the tree's turn then (prep: S.rot 0.3, step: +0.22 a second)
+    }
     function moveOrns(t, G) {
       for (const o of S.orns) {
         if (o.mode === "tree") {
           const q = slotOf(o, G);
-          o.x = q.x; o.y = q.y; o.z = q.z;
-          o.size = o.rel * G.R * (0.8 + 0.2 * (q.z + 1) / 2);
-          o.a = 0.32 + 0.68 * (q.z + 1) / 2; o.rot = 0;
+          // once the star is lit, the tree turns to snow: each ornament lets
+          // go, drops a little and melts into light, the top ones first
+          const f = t < T.Y26 ? 0 : seg(t, T.Y26 + 0.1 + o.ht * 0.6, T.Y26 + 1.5 + o.ht * 0.6);
+          o.melt = f;
+          o.x = q.x; o.y = q.y + S.vh * 0.1 * f * f; o.z = q.z;
+          o.size = o.rel * G.R * (0.8 + 0.2 * (q.z + 1) / 2) * (1 - 0.55 * f);
+          o.a = (0.32 + 0.68 * (q.z + 1) / 2) * (1 - f); o.rot = 0;
+          if (f >= 1) o.mode = "gone";
+        } else if (o.mode === "wish") {
+          // the card shrinks into a bead of light on its way to the tree's
+          // foot, winds up round the tree and goes into the star
+          const [x, y, z] = beamAt(o, G, t), k = seg(t, o.t0, o.t0 + WISH_IN);
+          o.x = x; o.y = y; o.z = z;
+          o.size = o.fs * (1 - easeOut(k));
+          o.a = seg(t, o.t0 + 0.1, o.t0 + 0.3);
+          o.glow = easeOut(cl(k / 0.6)) * (1 - seg(t, o.t1 - 0.15, o.t1));
+          o.rot = Math.sin(Math.PI * k) * 0.5 * o.side;
+          if (t >= o.t1) { o.mode = "gone"; o.size = 0; o.glow = 0; }
         } else if (o.mode === "hang") { // flying to its spot on the tree
           const q = slotOf(o, G), e = ease(seg(t, o.t0, o.t1));
-          o.x = lerp(o.fx, q.x, e); o.y = lerp(o.fy, q.y, e) - Math.sin(Math.PI * e) * S.vh * 0.06;
+          o.x = lerp(o.fx, q.x, e); o.y = lerp(o.fy, q.y, e) - Math.sin(Math.PI * e) * S.vh * 0.08;
           o.size = lerp(o.fs, o.rel * G.R * (0.8 + 0.2 * (q.z + 1) / 2), e);
           // a big one that didn't go into an envelope takes over from its card as the card goes
-          o.a = lerp(1, 0.32 + 0.68 * (q.z + 1) / 2, e) * (o.tucks ? 1 : seg(t, o.t0 + 0.1, o.t0 + 0.3));
+          o.a = lerp(1, 0.32 + 0.68 * (q.z + 1) / 2, e) * (o.ink && !o.wish ? 1 : seg(t, o.t0 + 0.15, o.t0 + 0.45));
           o.z = lerp(1, q.z, e);
           o.rot = Math.sin(Math.PI * e) * 0.35 * o.side;
           if (e >= 1) { o.mode = "tree"; o.flashAt = o.t1; }
@@ -4836,9 +4891,9 @@
         if (d.mode === "tree") {
           const q = project(d.p.h, d.p.th + S.rot, G, d.p.o || 1);
           d.x = q.x; d.y = q.y; d.z = q.z;
-        } else if (d.mode === "fly") {
-          d.x += d.vx * dt; d.y += d.vy * dt;
-          const dr = Math.pow(0.12, dt); d.vx *= dr; d.vy *= dr; d.z = 1;
+        } else if (d.mode === "fall") { // snow: drifting down, swaying; what reaches the bottom starts again at the top
+          d.x += (d.vx + Math.sin(t * 0.9 + d.ph) * S.vw * 0.012) * dt; d.y += d.vy * dt; d.z = 0;
+          if (d.y > S.vh * 1.03) { d.y -= S.vh * 1.08; d.x = S.rnd() * S.vw; }
         } else if (d.mode === "morph") {
           let tx = d.tx, ty = d.ty, tz = 1;
           if (d.home) { const q = project(d.p.h, d.p.th + S.rot, G, d.p.o || 1); tx = q.x; ty = q.y; tz = q.z; }
@@ -4851,56 +4906,6 @@
         }
       }
     }
-    // tg.lk: how bright each light is once there (see lightScale)
-    function dotsTo(tg, t0, dur) {
-      S.dots.forEach((d, i) => Object.assign(d, { mode: "morph", home: false, fx: d.x, fy: d.y, tx: tg[i][0], ty: tg[i][1], t0, t1: t0 + dur, lk0: d.lk, lk1: tg.lk || 1 }));
-    }
-    function dotsHome(t0, dur) { for (const d of S.dots) Object.assign(d, { mode: "morph", home: true, fx: d.x, fy: d.y, t0, t1: t0 + dur, lk0: d.lk, lk1: 1 }); }
-    // All the lights spell every word, so small words pack them tight and,
-    // added together, they blow out to white and fill the letters' holes.
-    // Lights packed tighter than in "2026" get smaller and dimmer to match.
-    function lightScale(spots) {
-      const u = S.vh / 540, dens = (S.dots.length * u * u) / (Math.max(1, spots) * 4); // lights per unit², a spot is 2×2 px
-      return cl(Math.sqrt(0.07 / dens), 0.45, 1);
-    }
-    // Light positions from a drawing: draw on a hidden canvas, pick lit pixels (shuffled).
-    function pix(draw) {
-      const vw = Math.round(S.vw), vh = Math.round(S.vh);
-      const cv = document.createElement("canvas"); cv.width = vw; cv.height = vh;
-      const g = cv.getContext("2d");
-      g.fillStyle = "#fff"; g.textBaseline = "middle";
-      draw(g);
-      const data = g.getImageData(0, 0, vw, vh).data, out = [];
-      for (let yy = 0; yy < vh; yy += 2) for (let xx = 0; xx < vw; xx += 2) if (data[(yy * vw + xx) * 4 + 3] > 140) out.push([xx, yy]);
-      const rnd = seeded(out.length + 7);
-      for (let i = out.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [out[i], out[j]] = [out[j], out[i]]; }
-      return out;
-    }
-    const jit = (p) => [p[0] + (S.rnd() - 0.5) * 1.5, p[1] + (S.rnd() - 0.5) * 1.5];
-    const pickAt = (arr, i) => arr[i % Math.max(1, arr.length)] || [S.vw / 2, S.vh / 2];
-    const font7 = (px) => `700 ${px}px Fraunces, Georgia, ${SERIF_CJK}, serif`;
-    // "2026" in light, and the same with a 7: only the last digit's lights differ
-    function yearTargets() {
-      const vw = S.vw, vh = S.vh, n = S.dots.length, g = S.c;
-      let px = vh * 0.4;
-      g.font = font7(px);
-      const w0 = g.measureText("2026").width;
-      const wMax = vw * (S.port ? 0.84 : 0.56);
-      if (w0 > wMax) px *= wMax / w0;
-      g.font = font7(px);
-      const w = g.measureText("2026").width, head = g.measureText("202").width, x0 = vw / 2 - w / 2, y = vh * (S.port ? 0.4 : 0.42);
-      const at = (str, x) => pix((g) => { g.font = font7(px); g.textAlign = "left"; g.fillText(str, x, y); });
-      const A = at("202", x0), B6 = at("6", x0 + head), B7 = at("7", x0 + head);
-      const nA = Math.round((n * A.length) / Math.max(1, A.length + B6.length));
-      const a = [], b = [];
-      for (let i = 0; i < n; i++) {
-        const p = jit(i < nA ? pickAt(A, i) : pickAt(B6, i - nA));
-        a.push(p); b.push(i < nA ? p : jit(pickAt(B7, i - nA)));
-      }
-      a.lk = b.lk = lightScale(A.length + B6.length);
-      return { a, b, nA, under: y + px * 0.5 + vh * 0.07 };
-    }
-
     /* --- drawing ------------------------------------------------------ */
     function text(c, str, x, y, font, color, a, glow = 0, align = "center") {
       if (a <= 0.01) return;
@@ -5009,46 +5014,6 @@
       c.beginPath(); c.moveTo(-w / 2, top); c.lineTo(w / 2, top); c.stroke();
       seal(c, 0, top + h * 0.62, w * 0.42, gold, letter, sealK);
     }
-    // A card going into its envelope, drawn round the envelope's centre, k 0→1:
-    // the envelope rises in behind it, the card shrinks over the opening,
-    // slides in, the flap shuts and the seal goes on. drawCard draws the card
-    // (w×h) centred on 0,0; (dx, dy) is where that centre starts.
-    function tuck(c, k, ew, col, gold, w, h, dx, dy, drawCard, letter) {
-      if (k >= 0.86) { envelope(c, ew, col, gold, seg(k, 0.86, 1), letter); return; }
-      const eh = ew * 0.68, top = -eh / 2, r = ew * 0.05;
-      const rise = easeOut(seg(k, 0, 0.25)), kS = ease(seg(k, 0.15, 0.45)), kI = ease(seg(k, 0.45, 0.68)), f = lerp(-1, 1, ease(seg(k, 0.68, 0.86)));
-      const sIn = Math.min((ew * 0.86) / w, (eh * 0.86) / h), s = lerp(1, sIn, kS);
-      const yAbove = top - (h * sIn) / 2, yIn = eh / 2 - eh * 0.05 - (h * sIn) / 2;
-      const x = lerp(dx, 0, kS), y = kI > 0 ? lerp(yAbove, yIn, kI) : lerp(dy, yAbove, kS);
-      const back = new Path2D(); back.roundRect(-ew / 2, top, ew, eh, [0, 0, r, r]);
-      const ga = c.globalAlpha;
-      const env = (fn) => { c.save(); c.globalAlpha = ga * rise; c.translate(0, (1 - rise) * eh * 0.5); fn(); c.restore(); };
-      const flap = (shade) => {
-        c.beginPath(); c.moveTo(-ew / 2, top); c.lineTo(ew / 2, top); c.lineTo(0, top + f * eh * 0.62); c.closePath();
-        c.fillStyle = col; c.fill(); c.fillStyle = `rgba(0,0,0,${shade})`; c.fill();
-        c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = Math.max(1, ew * 0.006); // the fold
-        c.beginPath(); c.moveTo(-ew / 2, top); c.lineTo(ew / 2, top); c.stroke();
-      };
-      const front = () => {
-        c.save(); c.clip(back);
-        c.beginPath(); c.moveTo(-ew / 2, top); c.lineTo(0, top + eh * 0.42); c.lineTo(ew / 2, top); c.lineTo(ew / 2, eh / 2); c.lineTo(-ew / 2, eh / 2); c.closePath();
-        c.fillStyle = col; c.fill();
-        c.strokeStyle = "rgba(0,0,0,.12)"; c.lineWidth = Math.max(1, ew * 0.006);
-        c.beginPath(); c.moveTo(-ew / 2, top); c.lineTo(0, top + eh * 0.42); c.lineTo(ew / 2, top); c.stroke();
-        c.restore();
-      };
-      env(() => {
-        c.save(); c.translate(ew * 0.03, ew * 0.05); c.fillStyle = "rgba(0,0,0,.35)"; c.fill(back); c.restore();
-        c.fillStyle = col; c.fill(back); c.fillStyle = "rgba(0,0,0,.3)"; c.fill(back); // its inside
-        if (f <= 0) flap(0.22);
-        if (kI <= 0) front();
-      });
-      c.save();
-      if (kI > 0) { c.beginPath(); c.rect(-ew / 2, -S.vh * 4, ew, S.vh * 4 + eh / 2); c.clip(); }
-      c.translate(x, y); c.scale(s, s); drawCard(c);
-      c.restore();
-      if (kI > 0) env(() => { front(); if (f > 0) flap(0.15); });
-    }
     function polaroid(c, w, img) {
       const h = w * 1.18, p = w * 0.07;
       c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(-w / 2 + w * 0.03, -h / 2 + w * 0.05, w, h);
@@ -5067,7 +5032,7 @@
     function drawStar(c, G, t) {
       if (S.starV <= 0.01) return;
       const base = G.R * 0.42, size = base * S.starB * (1 + S.starOut), k = S.star, sc = size / 100;
-      const cx = G.cx, cy = G.apexY - base * 0.3 - S.starOut * S.vh * 0.35 + (S.starHop + S.starFloat) * base; // its middle a little above the tip, as on the page
+      const { x: cx, y: cy } = starXY(G); // its middle a little above the tip, as on the page
       // turning with the tree about its upright: seen edge on it narrows, and its back is a shade darker
       const yc = Math.cos(S.starYaw), face = Math.max(Math.abs(yc), 0.06), backK = yc < 0 ? 0.75 : 1;
       c.save(); c.translate(cx, cy); c.rotate(S.starRot); c.scale(sc * face, sc); c.translate(-50, -52);
@@ -5116,7 +5081,7 @@
       c.drawImage(flare(GOLD), o.x - r, o.y - r, r * 2, r * 2);
       c.restore();
     }
-    function drawOrn(c, o) {
+    function drawOrn(c, o, G) {
       const w = o.size;
       if (w >= 0.5 && o.a > 0.01) {
         c.save();
@@ -5126,6 +5091,38 @@
         c.restore();
       }
       flash(c, o);
+      // melting into snow: a soft white light where it was
+      if (o.melt > 0 && o.melt < 1) {
+        const e = Math.sin(Math.PI * o.melt), r = Math.max(o.rel * G.R, S.vh * 0.02) * (0.6 + 0.6 * o.melt);
+        c.save(); c.globalCompositeOperation = "lighter"; c.globalAlpha = cl(e * 0.55);
+        c.drawImage(sprite(SNOW_RGB), o.x - r, o.y - r, r * 2, r * 2);
+        c.restore();
+      }
+      if (o.mode === "wish") drawBeam(c, o, G, o.glow);
+    }
+    // a beam: a bead of warm light, with a ribbon of light behind it (fainter
+    // where it is behind the tree)
+    function drawBeam(c, b, G, glow) {
+      if (glow <= 0.01) return;
+      const t = S.t, r0 = Math.min(S.vw, S.vh) * 0.045, N = 26, pts = [];
+      for (let i = 0; i <= N; i++) pts.push(beamAt(b, G, Math.max(b.t0, t - i * 0.025)));
+      c.save(); c.globalCompositeOperation = "lighter";
+      const vis = (z) => 0.35 + 0.65 * (z + 1) / 2;
+      c.lineCap = "round"; c.lineJoin = "round";
+      for (let i = 1; i <= N; i++) {
+        const [x0, y0, z0] = pts[i - 1], [x1, y1] = pts[i], f = 1 - i / (N + 1);
+        c.globalAlpha = cl(glow * 0.8 * f * vis(z0));
+        c.strokeStyle = "rgb(255,214,150)"; c.lineWidth = r0 * 0.32 * (0.35 + 0.65 * f);
+        c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
+        if (i % 2 === 0) { const r = r0 * 0.6 * f; c.drawImage(sprite(WARM), x1 - r, y1 - r, r * 2, r * 2); }
+      }
+      const [x, y, z] = pts[0], v = vis(z);
+      c.globalAlpha = cl(glow * v);
+      c.drawImage(sprite(WARM), x - r0, y - r0, r0 * 2, r0 * 2);
+      c.drawImage(sprite("255,250,235"), x - r0 * 0.45, y - r0 * 0.45, r0 * 0.9, r0 * 0.9);
+      const fr = r0 * 2.2; c.globalAlpha = cl(glow * 0.6 * v);
+      c.drawImage(flare(GOLD), x - fr, y - fr, fr * 2, fr * 2);
+      c.restore();
     }
     // the whole photo, cut to fill w×h, as the page's object-fit: cover (a little above the middle)
     function cover(c, img, x, y, w, h) {
@@ -5136,76 +5133,148 @@
       c.drawImage(img, sx, sy, sw, sh, x, y, w, h);
     }
     // a photo shown big: the whole picture in a polaroid, its caption in hand below
-    function photoBody(c, o, w) {
-      const L = o.pl, h = L.h, p = L.p;
+    // A photo shown big is an instant photo: it slides up, its picture
+    // develops out of a pale blank (a warm tint passing through on the way),
+    // and then its caption writes itself, line after line, then the name.
+    const DEVELOP = [0.3, 1.7];     // after it comes up: the picture develops
+    const CAPTION = [1.3, 2.3];     // and the caption is written
+    const PHOTO_HOLD = 3.1;         // shown big: both, and a still moment to look at it
+    const PHOTO_HANG = 1.3;         // then to its spot on the tree
+    const PHOTO_GAP = 0.6;          // the next photo comes up once this one has gone
+    function photoBody(c, o, w, t = Infinity) {
+      const L = o.pl, h = L.h, p = L.p, t0 = o.spawn ?? -Infinity;
+      const dev = ease(seg(t, t0 + DEVELOP[0], t0 + DEVELOP[1]));
       c.fillStyle = "rgba(0,0,0,.35)"; c.fillRect(-w / 2 + w * 0.02, -h / 2 + w * 0.035, w, h);
       c.fillStyle = "#fbf8f2"; c.fillRect(-w / 2, -h / 2, w, h);
-      if (o.full) cover(c, o.full, -w / 2 + p, -h / 2 + p, L.iw, L.ih);
-      else { c.fillStyle = "#7d8a99"; c.fillRect(-w / 2 + p, -h / 2 + p, L.iw, L.ih); }
-      let y = -h / 2 + p + L.ih + w * 0.05 + L.cs * 0.6;
-      for (const ln of L.capLines) { text(c, ln, 0, y, L.capF, "#2d2620", 1); y += L.cs * 1.2; }
-      if (L.sig) { const sf = fit(c, L.sig, `600 PXpx Caveat, ${HAND_CJK}, cursive`, w * 0.06, w * 0.84); text(c, L.sig, w / 2 - p, h / 2 - w * 0.05, `600 ${sf}px Caveat, ${HAND_CJK}, cursive`, "#8e2a24", 1, 0, "right"); }
-    }
-    // a card shown big: every part of it. The first card of the film is
-    // written by a pen as we watch (o.pen): its lines come one after another,
-    // each in a share of PEN seconds as long as it is.
-    function cardBody(c, o, w, t) {
-      const L = o.lay, h = L.h;
-      c.fillStyle = "rgba(0,0,0,.35)"; c.beginPath(); c.roundRect(-w / 2 + 5, -h / 2 + 8, w, h, w * 0.03); c.fill();
-      c.fillStyle = "#f8f0e3"; c.beginPath(); c.roundRect(-w / 2, -h / 2, w, h, w * 0.03); c.fill();
-      c.fillStyle = o.col; c.fillRect(-w / 2, -h / 2, w, w * 0.025);
-      const total = L.blocks.reduce((s, b) => s + b.ws.reduce((a, x) => a + x, 0), 0) || 1;
-      let left = o.pen ? seg(t, o.spawn + 0.5, o.spawn + 0.5 + PEN) * total : Infinity, tip = null;
-      let y = -h / 2 + L.pad;
-      for (const b of L.blocks) {
-        if (b.lab && left > 0) text(c, b.lab, -w / 2 + L.pad, y + L.fs * 0.3, L.labF, "#a8352d", 1, 0, "left");
-        if (b.lab) y += L.fs * 0.75;
-        b.lines.forEach((ln, i) => {
-          const lw = b.ws[i], show = Math.min(lw, left), x0 = -w / 2 + L.pad, yy = y + L.lh / 2;
-          if (show > 0) {
-            c.save();
-            if (show < lw) { c.beginPath(); c.rect(x0 - 4, yy - L.lh, show + 4, L.lh * 2); c.clip(); tip = [x0 + show, yy + L.fs * 0.2]; }
-            text(c, ln, x0, yy, L.bodyF, "#2d2620", 1, 0, "left");
-            c.restore();
-          }
-          left -= lw; y += L.lh;
-        });
-        y += L.fs * 0.45;
-      }
-      const sigA = o.pen ? seg(t, o.spawn + 0.5 + PEN, o.spawn + 0.8 + PEN) : 1;
-      text(c, signed(o.e), w / 2 - L.pad, h / 2 - L.pad * 0.5 - L.fs * 0.55, `600 ${L.fs * 1.1}px Caveat, ${HAND_CJK}, cursive`, "#8e2a24", sigA, 0, "right");
-      if (o.pen) {
-        // the pen: in from the lower right, along the lines, then away
-        const pa = seg(t, o.spawn + 0.2, o.spawn + 0.5) * (1 - seg(t, o.spawn + 0.5 + PEN, o.spawn + 0.9 + PEN));
-        const rest = [w * 0.45, h * 0.6];
-        const [px, py] = tip || (t < o.spawn + 0.5 ? rest : rest);
-        const wob = tip ? [Math.sin(t * 31) * w * 0.004, Math.sin(t * 42) * w * 0.01] : [0, 0];
-        drawPen(c, px + wob[0], py + wob[1], w * 0.5, pa);
-      }
-    }
-    // an ornament shown big: it comes up in the stage, stays a while, then
-    // shrinks away as it flies to the tree (the first card goes into an envelope)
-    function drawWritten(c, o, t) {
-      const inK = easeOut(seg(t, o.spawn, o.spawn + 0.35));
-      if (inK <= 0) return;
-      const w = o.ww, sc = lerp(0.9, 1, inK);
-      const body = (c) => (o.kind === "photo" ? photoBody(c, o, w) : cardBody(c, o, w, t));
-      if (o.tucks) {
-        if (t >= o.fly) return;
+      const ix = -w / 2 + p, iy = -h / 2 + p;
+      if (o.full) cover(c, o.full, ix, iy, L.iw, L.ih);
+      else { c.fillStyle = "#7d8a99"; c.fillRect(ix, iy, L.iw, L.ih); }
+      if (dev < 1) {
         c.save();
-        c.translate(o.sx, o.sy + (1 - inK) * S.vh * 0.03); c.globalAlpha = inK;
-        if (t < o.launch) { c.scale(sc, sc); body(c); }
-        else { c.translate(0, o.eoy); tuck(c, seg(t, o.launch, o.fly), o.ew, o.col, o.gold, w, o.h, 0, -o.eoy, body, initial(o.e.name)); }
+        c.globalAlpha = c.globalAlpha * 0.3 * Math.sin(Math.PI * dev); c.fillStyle = "#8a6a3c"; c.fillRect(ix, iy, L.iw, L.ih);
         c.restore();
-        return;
+        c.save();
+        c.globalAlpha = c.globalAlpha * (1 - dev); c.fillStyle = "#e4e1d8"; c.fillRect(ix, iy, L.iw, L.ih);
+        c.restore();
       }
-      const outK = ease(seg(t, o.launch, o.launch + 0.3));
-      if (outK >= 1) return;
-      const s = sc * lerp(1, 0.36, outK);
+      // the caption: each line written in a share of the time as long as it is
+      c.font = L.capF;
+      const ws = L.capLines.map((ln) => c.measureText(ln).width), total = ws.reduce((a, x) => a + x, 0) || 1;
+      let left = seg(t, t0 + CAPTION[0], t0 + CAPTION[1]) * total;
+      let y = -h / 2 + p + L.ih + w * 0.05 + L.cs * 0.6;
+      L.capLines.forEach((ln, i) => {
+        const lw = ws[i], show = Math.min(lw, left);
+        if (show > 0) {
+          c.save();
+          if (show < lw) { c.beginPath(); c.rect(-lw / 2 - 4, y - L.cs, show + 4, L.cs * 2); c.clip(); }
+          text(c, ln, 0, y, L.capF, "#2d2620", 1);
+          c.restore();
+        }
+        left -= lw; y += L.cs * 1.2;
+      });
+      const sigA = seg(t, t0 + CAPTION[1], t0 + CAPTION[1] + 0.3);
+      if (L.sig && sigA > 0) { const sf = fit(c, L.sig, `600 PXpx Caveat, ${HAND_CJK}, cursive`, w * 0.06, w * 0.84); text(c, L.sig, w / 2 - p, h / 2 - w * 0.05, `600 ${sf}px Caveat, ${HAND_CJK}, cursive`, "#8e2a24", sigA, 0, "right"); }
+    }
+    // Words written straight onto the night: a memory in pale ink, a wish in
+    // light. As big as fits, centred, then the name (and date). Upright they
+    // keep below the tree's foot: there is no paper behind them.
+    const flat = (x) => (x || "").trim().replace(/\s+/g, " ");
+    function inkLay(o) {
+      const St = stage(), c = S.c, zh = window.I18N.lang === "zh";
+      const top = S.port ? S.vh * 0.63 : St.cy - St.h * 0.45, bot = St.bot - S.vh * 0.01;
+      const words = flat(o.wish ? o.e.hope : o.e.memory), maxW = St.w * 0.92, maxH = (bot - top) * 0.96;
+      let fs = St.w * (zh ? 0.075 : 0.092), font, lines;
+      for (;;) {
+        font = `600 ${fs}px Caveat, ${HAND_CJK}, cursive`;
+        lines = wrap(c, words, font, maxW);
+        if (lines.length * fs * 1.25 + fs * 1.3 <= maxH || fs <= St.w * 0.05) break;
+        fs *= 0.92;
+      }
+      const most = Math.max(1, Math.floor((maxH - fs * 1.3) / (fs * 1.25)));
+      if (lines.length > most) { lines = lines.slice(0, most); lines[most - 1] = cutEnd(lines[most - 1]); }
+      c.font = font;
+      const ws = lines.map((ln) => c.measureText(ln).width), lh = fs * 1.25, h = lines.length * lh + fs * 1.3;
+      o.il = { lines, ws, fs, font, lh, h, sig: signed(o.e), wMax: Math.max(...ws, 1) };
+      o.ww = maxW; o.h = h; o.ew = St.w * 0.42;
+      o.sx = St.cx; o.sy = S.port ? (top + bot) / 2 : Math.min(St.cy, bot - h / 2);
+    }
+    function drawInk(c, o, t) {
+      const L = o.il, hope = o.wish, inA = seg(t, o.spawn, o.spawn + 0.3);
+      if (inA <= 0) return;
+      const w0 = o.spawn + 0.3, w1 = w0 + o.write, outK = ease(seg(t, o.launch, o.fly));
+      const col = hope ? "#ffe2a0" : "#efe6d6", glow = hope ? S.vh * 0.028 : 0;
+      const total = L.ws.reduce((a, x) => a + x, 0) || 1;
+      let left = seg(t, w0, w1) * total, tip = null, y = -L.h / 2 + L.lh / 2;
       c.save();
-      c.translate(o.sx, o.sy + (1 - inK) * S.vh * 0.03); c.scale(s, s);
-      c.globalAlpha = inK * (1 - seg(t, o.launch + 0.15, o.launch + 0.3));
-      body(c);
+      c.translate(o.sx, o.sy);
+      const sc = lerp(1, hope ? 0.06 : 0.3, outK); c.scale(sc, sc);
+      c.globalAlpha = inA * (1 - outK);
+      L.lines.forEach((ln, i) => {
+        const lw = L.ws[i], x0 = -lw / 2, show = Math.min(lw, left);
+        if (show > 0) {
+          c.save();
+          if (show < lw) { c.beginPath(); c.rect(x0 - 4, y - L.lh, show + 4, L.lh * 2); c.clip(); tip = [x0 + show, y + L.fs * 0.2]; }
+          text(c, ln, x0, y, L.font, col, 1, glow, "left");
+          c.restore();
+        }
+        left -= lw; y += L.lh;
+      });
+      if (L.sig) text(c, L.sig, L.wMax / 2, L.h / 2 - L.fs * 0.55, `600 ${L.fs * 0.72}px Caveat, ${HAND_CJK}, cursive`, hope ? "#e9c77d" : "#c9b39a", seg(t, w1, w1 + 0.4), 0, "right");
+      // what writes: the pen (a memory), a point of light (a wish)
+      const pa = seg(t, o.spawn + 0.1, w0) * (1 - seg(t, w1, w1 + 0.35));
+      if (pa > 0.01 && tip) {
+        if (hope) {
+          const r = L.fs * 0.9;
+          c.globalCompositeOperation = "lighter"; c.globalAlpha = pa;
+          c.drawImage(sprite(WARM), tip[0] - r, tip[1] - L.fs * 0.3 - r, r * 2, r * 2);
+        } else drawPen(c, tip[0] + Math.sin(t * 31) * L.fs * 0.04, tip[1] + Math.sin(t * 42) * L.fs * 0.1, o.ww * 0.42, pa);
+      }
+      c.restore();
+      // a memory's words fold into its envelope, which then flies to the tree
+      if (!hope && outK > 0) {
+        c.save(); c.translate(o.sx, o.sy); c.globalAlpha = outK;
+        envelope(c, o.ew, o.col, o.gold, 1, initial(o.e.name));
+        c.restore();
+      }
+    }
+    // A thank-you as a film's end credits: the name large, why in the hand
+    // below it, rolling up through the stage.
+    function creditLay(o) {
+      const St = stage(), c = S.c, e = o.e, u = Math.min(St.w * 0.085, S.vh * 0.045);
+      const name = flat(e.thanksTo), nameF = (px) => `600 ${px}px Fraunces, ${SERIF_CJK}, serif`;
+      const px = name ? fit(c, name, nameF("PX"), u * 1.2, St.w * 0.9) : 0;
+      const rf = `600 ${u * 0.82}px Caveat, ${HAND_CJK}, cursive`, why = flat(e.thanksWhy);
+      let lines = why ? wrap(c, why, rf, St.w * 0.86) : [];
+      if (lines.length > 3) { lines = lines.slice(0, 3); lines[2] = cutEnd(lines[2]); }
+      const rh = u * 0.82 * 1.25;
+      o.cl = { name, nameF: nameF(px), px, lines, rf, rh, h: (name ? px * 1.45 : 0) + lines.length * rh };
+      o.sx = St.cx; o.sy = St.cy; o.ww = St.w;
+    }
+    function creditAt(o, t) {
+      const St = stage(), top = S.port ? St.cy - St.h * 0.27 : St.cy - St.h * 0.5, bot = St.cy + St.h * 0.5;
+      const y = lerp(bot + o.cl.h / 2, top - o.cl.h / 2, seg(t, o.spawn, o.spawn + ROLL)), edge = (bot - top) * 0.2;
+      return { y, a: cl((bot - y) / edge) * cl((y - top) / edge), mid: (top + bot) / 2 };
+    }
+    function drawCredit(c, o, t) {
+      const L = o.cl, { y, a } = creditAt(o, t);
+      if (a <= 0.01) return;
+      let yy = y - L.h / 2;
+      if (L.name) { text(c, L.name, o.sx, yy + L.px * 0.6, L.nameF, "#fff1d6", a, S.vh * 0.02); yy += L.px * 1.45; }
+      for (const ln of L.lines) { text(c, ln, o.sx, yy + L.rh / 2, L.rf, "#ead8b8", a); yy += L.rh; }
+    }
+    // shown big: a card's words are written (drawInk); a photo slides up,
+    // stays a while, then shrinks away as it flies to the tree
+    function drawWritten(c, o, t) {
+      if (o.ink) return drawInk(c, o, t);
+      const inK = easeOut(seg(t, o.spawn, o.spawn + 0.55));
+      if (inK <= 0) return;
+      const outK = ease(seg(t, o.launch, o.launch + 0.5));
+      if (outK >= 1) return;
+      const s = lerp(1, 0.36, outK);
+      c.save();
+      c.translate(o.sx, o.sy + (1 - inK) * S.vh * 0.09); c.scale(s, s);
+      c.globalAlpha = inK * (1 - seg(t, o.launch + 0.25, o.launch + 0.5));
+      photoBody(c, o, o.ww, t);
       c.restore();
     }
     // a fountain pen, nib at (0,0), barrel up and to the right
@@ -5242,20 +5311,26 @@
       c.fillStyle = "#fff";
       for (const f of S.snow) { c.globalAlpha = 0.35 + 0.3 * (f.r / 2.3); c.beginPath(); c.arc(f.x * vw, f.y * vh, f.r * vh / 900, 0, TAU); c.fill(); }
       c.globalAlpha = 1;
-      const os = S.orns.filter((o) => o.mode !== "hidden").sort((a, b) => a.z - b.z);
-      for (const o of os) if (o.z < 0) drawOrn(c, o);
+      const os = S.orns.filter((o) => o.mode !== "hidden" && o.mode !== "gone").sort((a, b) => a.z - b.z);
+      for (const o of os) if (o.z < 0) drawOrn(c, o, G);
+      const B = S.beam && t >= S.beam.t0 && t < S.beam.t1 ? S.beam : null, bz = B ? beamAt(B, G, t)[2] : 0;
+      const bGlow = B ? seg(t, B.t0, B.t0 + 0.2) * (1 - seg(t, B.t1 - 0.15, B.t1)) : 0;
+      if (B && bz < 0) drawBeam(c, B, G, bGlow);
       c.globalCompositeOperation = "lighter";
       const unit = Math.min(vh, vw * 1.6) / 540;
       for (const d of S.dots) {
         if (d.a <= 0.01) continue;
         const depth = 0.34 + 0.86 * (d.z + 1) / 2, tw = 0.72 + 0.28 * Math.sin(t * d.sp + d.ph);
         const size = d.s * unit * d.k * (0.3 + 0.7 * d.lk) * (0.75 + 0.25 * (d.z + 1) / 2);
-        c.globalAlpha = cl(d.a * depth * tw * (0.5 + 0.5 * d.lk)); // smaller, and a little dimmer
-        c.drawImage(sprite(d.col), d.x - size * 3.2, d.y - size * 3.2, size * 6.4, size * 6.4);
+        const al = cl(d.a * depth * tw * (0.5 + 0.5 * d.lk)); // smaller, and a little dimmer
+        // a light turning into snow (and back, on the sapling) fades from its colour to white
+        if (d.snow < 1) { c.globalAlpha = al * (1 - d.snow); c.drawImage(sprite(d.col), d.x - size * 3.2, d.y - size * 3.2, size * 6.4, size * 6.4); }
+        if (d.snow > 0) { c.globalAlpha = al * d.snow; c.drawImage(sprite(SNOW_RGB), d.x - size * 3.2, d.y - size * 3.2, size * 6.4, size * 6.4); }
       }
       c.globalAlpha = 1; c.globalCompositeOperation = "source-over";
       drawStar(c, G, t);
-      for (const o of os) if (o.z >= 0) drawOrn(c, o);
+      for (const o of os) if (o.z >= 0) drawOrn(c, o, G);
+      if (B && bz >= 0) drawBeam(c, B, G, bGlow);
       for (const fn of S.ov) fn(c);
     }
 
@@ -5263,10 +5338,12 @@
     function step(t, dt) {
       const vw = S.vw, vh = S.vh, n = S.orns.length;
       S.rot += dt * 0.22;
-      // the tree grows as it fills
-      const landed = S.orns.filter((o) => o.land <= t).length;
-      const growTo = 0.8 + 0.2 * (n ? landed / n : 1);
+      // the tree grows as it fills (the wishes go to the star, not the tree);
+      // at the end, what is left is a small new one
+      const hung = S.orns.filter((o) => !o.wish), landed = hung.filter((o) => o.land <= t).length;
+      const growTo = 0.8 + 0.2 * (hung.length ? landed / hung.length : 1);
       S.grow += (growTo - S.grow) * Math.min(1, dt * 2.5);
+      if (t >= T.HOME) S.grow = lerp(1, SAPLING, ease(seg(t, T.HOME, T.HOME + 2.2)));
       const G = geom(), St = stage();
       const serif = (px) => `600 ${px}px Fraunces, ${SERIF_CJK}, serif`;
 
@@ -5291,62 +5368,83 @@
       // 2. the big ones come up one by one, then fly to the tree; the small
       // ones fly straight in from the edge, all through their part
       for (const o of S.orns) {
+        // a thank-you's credit rolls on after its envelope has left
+        if (o.credit && t >= o.spawn && t < o.spawn + ROLL) { if (!o.cl) creditLay(o); S.ov.push((c) => drawCredit(c, o, t)); }
         if (o.mode !== "hidden" || t < o.spawn) continue;
         if (o.big) {
           if (o.sx == null) spawnSpot(o);
-          if (t < o.fly) { S.ov.push((c) => drawWritten(c, o, t)); continue; }
-          Object.assign(o, { mode: "hang", fx: o.sx, fy: o.sy + (o.tucks ? o.eoy : 0), fs: o.tucks ? o.ew : o.ww * 0.36, t0: o.fly, t1: o.land });
+          if (t < o.fly) { if (!o.credit) S.ov.push((c) => drawWritten(c, o, t)); continue; }
+          if (o.credit) Object.assign(o, { mode: "hang", fx: o.sx, fy: creditAt(o, o.fly).mid, fs: o.rel * G.R * 1.8, t0: o.fly, t1: o.land });
+          else if (o.ink) Object.assign(o, { mode: o.wish ? "wish" : "hang", fx: o.sx, fy: o.sy, fs: o.wish ? 0 : o.ew, t0: o.fly, t1: o.land });
+          else Object.assign(o, { mode: "hang", fx: o.sx, fy: o.sy, fs: o.ww * 0.36, t0: o.fly, t1: o.land });
         } else {
-          Object.assign(o, { mode: "hang", fx: o.from[0] * vw, fy: o.from[1] * vh, fs: o.rel * G.R * 1.6, t0: o.spawn, t1: o.land });
+          Object.assign(o, { mode: o.wish ? "wish" : "hang", fx: o.from[0] * vw, fy: o.from[1] * vh, fs: o.rel * G.R * 1.6, t0: o.spawn, t1: o.land });
         }
+        if (o.wish) { o.inDur = WISH_IN; beamStart(o, G); }
       }
       // a big one's card shrinks away for a moment after it leaves
-      for (const o of S.orns) if (o.big && !o.tucks && o.mode !== "hidden" && t < o.launch + 0.3) S.ov.unshift((c) => drawWritten(c, o, t));
+      for (const o of S.orns) if (o.big && !o.ink && !o.credit && o.mode !== "hidden" && t < o.launch + 0.5) S.ov.unshift((c) => drawWritten(c, o, t));
 
       // the lights: dark until their ornament lands; once the last one is
       // on, a wave of light runs up the tree to the star
-      const wave = seg(t, T.WAVE, T.WAVE + WAVE_UP);
+      // each beam lights the tree as it winds past; the last one (the one
+      // that lights the star) the most
+      const climbing = [];
+      for (const o of S.orns) if (o.mode === "wish") { const h = beamAt(o, G, t)[3]; if (h != null) climbing.push([h, o.land >= T.STAR - 0.01 ? 1.5 : 0.7]); }
+      if (S.beam && t >= S.beam.t0 && t < S.beam.t1) { const h = beamAt(S.beam, G, t)[3]; if (h != null) climbing.push([h, 1.5]); }
       for (const d of S.dots) {
-        if (d.mode !== "tree") { d.a = 1; d.k = 1; continue; }
+        // the tree turns to snow: each light lets go and drifts down, white
+        if (d.mode === "tree" && t >= d.fallAt && !d.fell) {
+          d.fell = true;
+          // falling and spreading out, so the tree's shape breaks up
+          Object.assign(d, { mode: "fall", vx: (d.x - G.cx) * (0.15 + S.rnd() * 0.25) + (S.rnd() - 0.5) * vw * 0.08, vy: vh * (0.09 + S.rnd() * 0.16) });
+        }
+        if (d.mode === "fall") {
+          d.k = 1; d.snow = easeOut(seg(t, d.fallAt, d.fallAt + 0.9));
+          // the ones that will not make the sapling thin out to a light snowfall
+          d.a = d.sap ? 1 : lerp(1, 0.3, seg(t, d.fallAt, d.fallAt + 2.5));
+          continue;
+        }
+        if (d.mode !== "tree") { d.a = 1; d.k = 1; d.snow = d.home ? 1 - seg(t, T.HOME + 0.8, T.HOME + 2.2) : 0; continue; }
+        if (d.fell) { d.a = 1; d.k = 1; d.snow = 0; continue; } // on the sapling
         const l = easeOut(seg(t, d.litAt, d.litAt + 0.6));
         d.a = (0.08 + 0.92 * l) * seg(t, T.I0 - 0.8, T.I0 + 0.3);
         d.k = 1 + 1.4 * (l > 0 ? 1 - seg(t, d.litAt, d.litAt + 0.9) : 0);
-        if (wave > 0 && wave < 1) { const z = (d.p.h - (1 - wave)) / 0.09; d.k += 1.5 * Math.exp(-z * z); }
+        for (const [h, k] of climbing) { const z = (d.p.h - h) / 0.08; d.k += k * Math.exp(-z * z); }
       }
       moveOrns(t, G);
       moveDots(t, dt, G);
 
-      // 3. the star: lit when the wave reaches the top, dimmed while the
-      // lights are away spelling the year, lit again when they are back;
-      // each time it hops a second later (style.css star-hop), and otherwise
-      // floats, as on the page (star-float)
+      // 3. the star, made of the wishes: each one that flies in lights a
+      // little more of it, and the last one lights it all (with no wishes the
+      // wave lights it). It flares when only it is left, and lights again on
+      // the sapling. Each time it hops a second later (style.css star-hop),
+      // and otherwise floats, as on the page (star-float).
       const lit1 = T.STAR, lit2 = T.END;
-      S.star = t < T.Y26 ? easeOut(seg(t, lit1, lit1 + 0.5)) : t < lit2 ? 1 - 0.7 * seg(t, T.Y26, T.Y26 + 0.8) : 0.3 + 0.7 * easeOut(seg(t, lit2, lit2 + 0.6));
-      S.starPop = Math.sin(Math.PI * seg(t, lit1, lit1 + 0.9)) + Math.sin(Math.PI * seg(t, lit2, lit2 + 1.1));
+      const wishes = S.orns.filter((o) => o.wish), inStar = wishes.filter((o) => o.land <= t).length;
+      const fill = wishes.length ? 0.4 * inStar / wishes.length : 0;
+      S.star = Math.max(fill, easeOut(seg(t, lit1, lit1 + 0.5)));
+      S.starPop = Math.sin(Math.PI * seg(t, lit1, lit1 + 0.9)) + 0.8 * Math.sin(Math.PI * seg(t, T.Y27, T.Y27 + 1.4)) + Math.sin(Math.PI * seg(t, lit2, lit2 + 1.1));
+      for (const o of wishes) if (o.land < lit1 - 0.1) S.starPop += 0.45 * Math.sin(Math.PI * seg(t, o.land, o.land + 0.7));
       const [hy, hr, hs] = starHop(t < lit2 ? seg(t, lit1 + 1, lit1 + 1.9) : seg(t, lit2 + 1, lit2 + 1.9));
       const fp = (t / 4.2) * TAU;
       S.starFloat = -0.05 * (1 - Math.cos(fp)) / 2;
       S.starHop = hy; S.starRot = hr + (-4 * Math.cos(fp) * Math.PI) / 180; S.starB = hs;
       S.starV = seg(t, T.I0 - 0.6, T.I0 + 0.3);
 
-      // 4. the lights leave the tree and spell 2026; only its 6 breaks up and
-      // comes back as a 7; then they go home. The ornaments wait, dimmed.
-      once("y26", T.Y26, () => { S.years = yearTargets(); dotsTo(S.years.a, T.Y26, 1.8); });
-      once("y27", T.Y27, () => S.dots.forEach((d, i) => {
-        if (i < S.years.nA) return;
-        const a = S.rnd() * TAU, sp = S.vh * (0.3 + S.rnd() * 0.5);
-        Object.assign(d, { mode: "fly", vx: Math.cos(a) * sp, vy: Math.sin(a) * sp });
-      }));
-      once("y27b", T.Y27 + 0.4, () => S.dots.forEach((d, i) => {
-        if (i >= S.years.nA) Object.assign(d, { mode: "morph", home: false, fx: d.x, fy: d.y, tx: S.years.b[i][0], ty: S.years.b[i][1], t0: T.Y27 + 0.4, t1: T.Y27 + 1.7, lk0: d.lk, lk1: d.lk });
-      }));
-      const ya = Math.min(seg(t, T.Y27 + 1.3, T.Y27 + 1.9), 1 - seg(t, T.HOME, T.HOME + 0.5));
-      if (ya > 0 && S.years) S.ov.push((c) => {
-        const px = fit(c, tr("filmWishes"), `600 PXpx Caveat, ${HAND_CJK}, cursive`, Math.min(vh * 0.055, vw * 0.075), vw * 0.9);
-        text(c, tr("filmWishes"), vw / 2, S.years.under, `600 ${px}px Caveat, ${HAND_CJK}, cursive`, "#ffe9c9", ya, vh * 0.02);
-      });
-      once("home", T.HOME, () => dotsHome(T.HOME, 2.2));
-      S.dim = 1 - 0.96 * Math.min(seg(t, T.Y26 - 0.2, T.Y26 + 0.6), 1 - seg(t, T.HOME + 0.6, T.HOME + 1.8));
+      // 4. the tree has turned to snow (above, with each ornament and light);
+      // only the star is left, with a line under it if it holds wishes. Then
+      // some of the snow rises into a small new tree, and the star comes
+      // down onto it.
+      const ya = Math.min(seg(t, T.Y27 + 0.2, T.Y27 + 0.9), 1 - seg(t, T.HOME + 0.3, T.HOME + 0.9));
+      if (ya > 0 && wishes.length) {
+        const y = G.apexY + G.treeH * 0.42;
+        S.ov.push((c) => {
+          const px = fit(c, tr("filmWishes"), `600 PXpx Caveat, ${HAND_CJK}, cursive`, Math.min(vh * 0.055, vw * 0.075), Math.min(vw * 0.9, G.R * 3));
+          text(c, tr("filmWishes"), G.cx, y + (1 - ya) * vh * 0.01, `600 ${px}px Caveat, ${HAND_CJK}, cursive`, "#ffe9c9", ya, vh * 0.02);
+        });
+      }
+      once("home", T.HOME, () => { for (const d of S.dots) if (d.sap) Object.assign(d, { mode: "morph", home: true, fx: d.x, fy: d.y, t0: T.HOME, t1: T.HOME + 2.2, lk0: d.lk, lk1: 1 }); });
 
       // 5. the last words, held to the end
       if (t >= T.END - 1.4) S.ov.push((c) => drawEnd(c, t));
@@ -5396,27 +5494,46 @@
     function plan(list) {
       const say = (x) => (x || "").trim().replace(/\s+/g, " ");
       const cards = (type) => list.filter((e) => e.kind === "card" && cardType(e) === type);
-      const starred = list.some((e) => e.feature);
-      const pick = picks(list, starred ? FEATURE_MAX : AUTO);
+      // each part has its own share of being shown big (BIG)
+      const pick = new Set(CHAPTERS.flatMap(([ch]) => [...picks(list.filter((e) => chapterOf(e) === ch), BIG[ch])]));
       const at = new Map(), titles = [];
-      let t = T.I0 + 0.2, pen = true;
+      let t = T.I0 + 0.2;
       for (const [ch, line] of CHAPTERS) {
         const items = list.filter((e) => chapterOf(e) === ch);
         if (!items.length) continue;
         const t0 = t;
-        titles.push({ line, t0, t1: t0 + 1.7 });
-        t += 1.3;
+        // the part's line has the screen to itself for a moment
+        titles.push({ line, t0, t1: t0 + TITLE });
+        t += TITLE - 0.4;
         const bigs = items.filter((e) => pick.has(e));
+        let rollEnd = 0;
         for (const e of bigs) {
-          // the first card is written by the pen, and goes into an envelope
-          const writes = pen && e.kind === "card";
-          if (writes) pen = false;
-          const words = e.kind === "photo" ? (e.caption || "").length : cardLen(e);
-          const hold = (e.kind === "photo" ? 2.2 : 2.0) + Math.min(1.2, words * (window.I18N.lang === "zh" ? 0.03 : 0.012)) + (writes ? PEN + 0.4 : 0);
-          const launch = t + 0.35 + hold, fly = launch + (writes ? 0.9 : 0);
-          at.set(e.id, { big: true, pen: writes, tucks: writes, spawn: t, launch, fly, land: fly + 0.95 });
-          t = fly + 0.25;
+          const zh = window.I18N.lang === "zh";
+          if (e.kind === "photo") {
+            // it develops, its caption is written, and it is looked at a moment before it goes
+            const words = (e.caption || "").length;
+            const launch = t + 0.35 + PHOTO_HOLD + Math.min(0.8, words * (zh ? 0.025 : 0.01)), fly = launch;
+            at.set(e.id, { big: true, spawn: t, launch, fly, land: fly + PHOTO_HANG });
+            t = launch + PHOTO_GAP; // the next comes up once this one has gone
+            continue;
+          }
+          const words = cardLen(e);
+          if (ch === "thanks") {
+            // end credits: each rolls up past the middle, where its envelope leaves for the tree
+            const mid = t + ROLL / 2;
+            at.set(e.id, { big: true, credit: true, spawn: t, launch: mid, fly: mid, land: mid + HANG });
+            rollEnd = t + ROLL;
+            t += CREDIT_GAP + Math.min(1.2, words * (zh ? 0.025 : 0.01));
+            continue;
+          }
+          // written by hand (a wish in light), read, then gathered up
+          const write = cl(words * (zh ? 0.11 : 0.04), 1.6, 4.5), wish = ch === "hope";
+          const launch = t + 0.3 + write + 1.6 + Math.min(1.4, words * (zh ? 0.02 : 0.008)), fly = launch + INK_OUT;
+          at.set(e.id, { big: true, wish, ink: true, write, spawn: t, launch, fly, land: fly + (wish ? WISH_FLY : HANG) });
+          t = fly + (wish ? 1.6 : 1.0); // the next one is begun as this one flies
         }
+        if (rollEnd) t = Math.max(t, rollEnd - 0.3); // the last credit has rolled off
+        t += BREATH;
         // the small ones fly in all through the part (a part with nothing
         // shown big gets a moment of its own)
         const smalls = items.filter((e) => !pick.has(e));
@@ -5424,11 +5541,16 @@
         const a = t0 + 0.9, b = Math.max(a + 0.4, t - 1.2);
         smalls.forEach((e, i) => {
           const s = lerp(a, b, (i + 0.5) / smalls.length);
-          at.set(e.id, { big: false, spawn: s, land: s + 1.1 });
+          at.set(e.id, { big: false, wish: ch === "hope", spawn: s, land: s + (ch === "hope" ? WISH_FLY : 1.1) });
         });
       }
-      const last = Math.max(T.I0 + 1, ...[...at.values()].map((x) => x.land));
-      T.WAVE = last + 0.5; T.STAR = T.WAVE + WAVE_UP; T.Y26 = T.STAR + 2.2; T.Y27 = T.Y26 + 2.2;
+      // the last wish to reach the star lights it, as the wave up the tree
+      // meets it; with no wishes, the wave lights it once the last one hangs
+      const xs = [...at.values()], lands = (w) => xs.filter((x) => !!x.wish === w).map((x) => x.land);
+      const lastHung = Math.max(T.I0 + 1, ...lands(false)), lastWish = Math.max(0, ...lands(true));
+      if (lastWish) { T.STAR = Math.max(lastWish, lastHung + 0.5 + WAVE_UP); T.WAVE = T.STAR - WAVE_UP; }
+      else { T.WAVE = lastHung + 0.5; T.STAR = T.WAVE + WAVE_UP; }
+      T.Y26 = T.STAR + 2.2; T.Y27 = T.Y26 + 2.2;
       T.HOME = T.Y27 + 2.6; T.END = T.HOME + 2.4; T.OUT = T.END + 6.5;
       PLAN = { at, titles, pick };
       // the line at the end: a hope (one you starred first), else the words of
@@ -5791,7 +5913,7 @@
     function seek(to) {
       to = clamp(to, 0, T.OUT);
       size();
-      Object.assign(S, { t: 0, ov: [], done: new Set(), years: null, rnd: seeded(2027) });
+      Object.assign(S, { t: 0, ov: [], done: new Set(), rnd: seeded(2027) });
       prep(filmList);
       while (S.t + DT <= to) advance(DT);
       if (to - S.t > 1e-6) advance(to - S.t);
@@ -5846,28 +5968,25 @@
   /* ------------------------------------------------------------------ */
   /* Play menu                                                           */
   /* ------------------------------------------------------------------ */
-  // One Play button in the dock; it asks which of the two to watch. They are
-  // different things (docs/gameplay.md 2.5): Replay opens the ornaments one by
-  // one, as long as you like; the finale is the short film made from them.
-  // On a phone held upright there is no Play button: the music button opens
-  // this menu instead, and the menu gains the music switch (.pm-music).
-  const playBtn = $("openPlay"), playMenu = $("playMenu");
-  const menuAnchor = () => (PHONE_PORT.matches ? $("musicBtn") : playBtn);
+  // The music button opens this menu, on every screen: Replay or the finale
+  // (docs/gameplay.md 2.5; Replay opens the ornaments one by one, as long as
+  // you like; the finale is the short film made from them), and the music
+  // switch (.pm-music). Its look (aria-pressed: the crossed-out note) still
+  // shows whether music is on.
+  const musicBtn = $("musicBtn"), playMenu = $("playMenu");
   function setPlayMenu(open) {
     if (open && (busy || showing || Film.on)) return;
     if (open && !introDone) finishIntro();
     playMenu.hidden = !open;
-    const anchor = menuAnchor();
-    for (const b of [playBtn, $("musicBtn")]) b.removeAttribute("aria-expanded");
-    anchor.setAttribute("aria-expanded", String(open));
+    musicBtn.setAttribute("aria-expanded", String(open));
     if (!open) return;
     // above the button that opened it, its right edge in line with the button's
-    const r = anchor.getBoundingClientRect();
+    const r = musicBtn.getBoundingClientRect();
     playMenu.style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
     playMenu.style.bottom = (innerHeight - r.top + 10) + "px";
     playMenu.querySelector("button").focus({ preventScroll: true });
   }
-  playBtn.addEventListener("click", () => setPlayMenu(playMenu.hidden));
+  musicBtn.addEventListener("click", () => setPlayMenu(playMenu.hidden));
   playMenu.addEventListener("click", (ev) => {
     const b = ev.target.closest("button[data-play]");
     if (!b) return;
@@ -5877,11 +5996,11 @@
     if (b.dataset.play === "replay") startShow(); else Film.start();
   });
   document.addEventListener("pointerdown", (ev) => {
-    if (!playMenu.hidden && !ev.target.closest("#playMenu, #openPlay, #musicBtn")) setPlayMenu(false);
+    if (!playMenu.hidden && !ev.target.closest("#playMenu, #musicBtn")) setPlayMenu(false);
   });
   document.addEventListener("keydown", (ev) => {
     if (playMenu.hidden) return;
-    if (ev.key === "Escape") { const a = menuAnchor(); setPlayMenu(false); a.focus(); }
+    if (ev.key === "Escape") { setPlayMenu(false); musicBtn.focus(); }
     else if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
       const items = [...playMenu.querySelectorAll("button")];
       const i = items.indexOf(document.activeElement);
@@ -5896,20 +6015,12 @@
   function setMusic(on) {
     musicOn = on;
     lsSet("tree2026.music", on);
-    $("musicBtn").setAttribute("aria-pressed", String(on));
+    musicBtn.setAttribute("aria-pressed", String(on));
     labelMusicBtn(); markMusicItem();
     if (on && introDone) Music.play(); else if (!on) Music.stop();
   }
-  // On a phone the button opens the Play menu, so it is named for that; its
-  // look (aria-pressed: the crossed-out note) still shows whether music is on.
-  function labelMusicBtn() {
-    const b = $("musicBtn"), phone = PHONE_PORT.matches;
-    b.setAttribute("aria-label", phone ? tr("playMusic") : musicOn ? tr("musicOn") : tr("musicOff"));
-    if (phone) { b.setAttribute("aria-haspopup", "menu"); b.setAttribute("aria-controls", "playMenu"); }
-    else { b.removeAttribute("aria-haspopup"); b.removeAttribute("aria-controls"); b.removeAttribute("aria-expanded"); }
-  }
-  PHONE_PORT.addEventListener("change", () => labelMusicBtn());
-  // the switch inside the Play menu, used on phones
+  function labelMusicBtn() { musicBtn.setAttribute("aria-label", tr("playMusic")); }
+  // the switch inside the menu
   function markMusicItem() {
     const item = playMenu.querySelector(".pm-music");
     item.setAttribute("aria-checked", String(musicOn));
@@ -5917,10 +6028,6 @@
     $("pmMusicSub").textContent = musicOn ? tr("musicTapOff") : tr("musicTapOn");
   }
   markMusicItem(); labelMusicBtn();
-  $("musicBtn").addEventListener("click", () => {
-    if (PHONE_PORT.matches) setPlayMenu(playMenu.hidden);
-    else setMusic(!musicOn);
-  });
 
   /* ------------------------------------------------------------------ */
   /* Language (i18n.js)                                                  */
@@ -6702,7 +6809,7 @@
   const DOCK_GAP = 12; // least space between the primary bar and its neighbours
   function layoutDock() {
     const mainEl = dockMain;
-    const side = $("dockSide"), music = $("musicBtn"), deco = $("decoBtn");
+    const music = $("musicBtn"), deco = $("decoBtn");
     if (!mainEl || !music || !deco) return;
     const rs = document.documentElement.style;
     // the box the fixed controls (and, on phones, the tree) are placed in
@@ -6722,44 +6829,24 @@
       document.body.dataset.dock = "phone";
       rs.setProperty("--dock-shift", "0px");
       rs.removeProperty("--keep-bottom");
-      reserveDock([mainEl, $("dockSide"), music, deco, $("keepBtn")]);
+      reserveDock([mainEl, music, deco, $("keepBtn")]);
       return;
     }
     const vw = document.documentElement.clientWidth;
     // `round` spans both round buttons, from the leftmost (look) one
     const lead = deco;
-    const mr = music.getBoundingClientRect(), dr = deco.getBoundingClientRect(), lr = lead.getBoundingClientRect();
-    const edge = vw - mr.right, round = mr.right - lr.left, roundGap = dr.right < mr.left ? mr.left - dr.right : 10;
+    const mr = music.getBoundingClientRect(), lr = lead.getBoundingClientRect();
+    const edge = vw - mr.right, round = mr.right - lr.left;
     const main = mainEl.getBoundingClientRect();
-    const P = main.width, S = side.hidden ? 0 : side.getBoundingClientRect().width;
-    const keep = $("keepBtn"), kr = keep ? keep.getBoundingClientRect() : null;
-    const keepRight = kr && kr.width ? kr.right : 0;
-    const leftBound = keepRight ? keepRight + DOCK_GAP : edge;
-    const centredRight = (vw + P) / 2;
-    let stage, shift = 0;
-    if (centredRight + DOCK_GAP + (S ? S + roundGap : 0) + round + edge <= vw) stage = 1;
-    else if (!S || centredRight + DOCK_GAP + S + edge <= vw) stage = 2;
-    else if (leftBound + P + DOCK_GAP + S + edge <= vw) {
-      stage = 3;
-      shift = Math.max(leftBound - (vw - P) / 2, vw - edge - S - DOCK_GAP - centredRight);
-    } else if (S && edge + S + roundGap + round + edge <= vw) stage = 4;
-    else stage = 5;
+    const P = main.width;
+    const keep = $("keepBtn");
+    // stage 1: one row; stage 2: the round buttons step up a row
+    const stage = (vw + P) / 2 + DOCK_GAP + round + edge <= vw ? 1 : 2;
     document.body.dataset.dock = stage;
-    rs.setProperty("--dock-shift", shift + "px");
+    rs.setProperty("--dock-shift", "0px");
     rs.setProperty("--row-h", main.height + "px");
-    // The keep button, bottom-left, on the bottom row unless the centred bar
-    // would run into it (stages 4 and 5, on phones); then up a row, beside the
-    // secondary bar, or one more, beside the round buttons.
-    let keepRow = 1;
-    if (keepRight && (stage >= 4) && (vw - P) / 2 < leftBound) {
-      const sideLeft = stage === 4 ? vw - edge - round - roundGap - S : vw - edge - S;
-      keepRow = leftBound <= sideLeft ? 2 : 3;
-    }
-    if (keepRow === 1) rs.removeProperty("--keep-bottom");
-    else rs.setProperty("--keep-bottom", keepRow === 2
-      ? "calc(var(--dock-bottom) + var(--row-h) + 8px + var(--dock-pad) + 1px)"
-      : "calc(var(--dock-bottom) + var(--row-h) + var(--dock-h) + 16px + var(--dock-pad) + 1px)");
-    reserveDock([mainEl, side, music, deco, lead, keep]);
+    rs.removeProperty("--keep-bottom");
+    reserveDock([mainEl, music, deco, lead, keep]);
   }
   // How much of the bottom edge the controls now cover, for the phone layout
   // to size the tree into the space that is left (see .stage in style.css).
@@ -6774,7 +6861,7 @@
   }
   if ("ResizeObserver" in window) {
     const ro = new ResizeObserver(() => layoutDock());
-    for (const id of ["dockCollect", "dockSide"]) ro.observe($(id));
+    ro.observe($("dockCollect"));
   }
   addEventListener("resize", layoutDock);
 
@@ -6856,9 +6943,9 @@
       },
       {
         title: tr("tour3Title"),
-        body: PHONE_PORT.matches ? tr("tour3BodyPhone") : tr("tour3Body"),
-        // on a phone Play lives in the music button
-        target: PHONE_PORT.matches ? ["musicBtn"] : ["dockSide"]
+        body: tr("tour3Body"),
+        // Play lives in the music button
+        target: ["musicBtn"]
       },
       {
         title: tr("tour4Title"),
