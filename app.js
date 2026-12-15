@@ -6775,6 +6775,28 @@
   }
   let resizeTimer = null;
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { buildSnow(); reserveTop(); fitStage(); }, 120); });
+
+  // iPhone Safari scrolls the page up to show the keyboard while a card is
+  // being written, and leaves it there after the keyboard closes; the window
+  // height can also be measured while the keyboard is still up. The page
+  // never scrolls otherwise (body is overflow: hidden), so once no field has
+  // focus, put it back at the top and measure the layout again.
+  let settleTimer = null;
+  function settleView() {
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => {
+      const a = document.activeElement;
+      if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+      const se = document.scrollingElement || document.documentElement;
+      const scrolled = scrollX || scrollY || se.scrollTop;
+      if (scrolled) { scrollTo(0, 0); se.scrollTop = 0; }
+      const measured = parseFloat(document.documentElement.style.getPropertyValue("--view-h"));
+      if (scrolled || measured !== window.innerHeight) { layoutDock(); reserveTop(); fitStage(); }
+    }, 250);
+  }
+  document.addEventListener("focusout", settleView);
+  for (const d of document.querySelectorAll("dialog")) d.addEventListener("close", settleView);
+  if (window.visualViewport) visualViewport.addEventListener("resize", settleView);
   if ("ResizeObserver" in window) new ResizeObserver(() => fitStage()).observe(stage);
 
   /* ------------------------------------------------------------------ */

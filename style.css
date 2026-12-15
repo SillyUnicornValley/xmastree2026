@@ -102,9 +102,12 @@ button { font: inherit; color: inherit; }
    whole tree down or up. Opening the spin view did exactly that: the subtitle
    swaps to a shorter sentence in 24px handwriting instead of 15px body text,
    and the tree jumped. The reserve below (--top-h) holds the space instead, so
-   the header's contents and the tree's position are now independent. */
+   the header's contents and the tree's position are now independent.
+   Fixed, like the tree on phones and the bottom controls: in iPhone Safari
+   typing in a card scrolls the page up for the keyboard, and an absolute
+   header went up with it and stayed off screen after the keyboard closed. */
 .top {
-  position: absolute; top: 0; left: 0; right: 0; z-index: 2;
+  position: fixed; top: 0; left: 0; right: 0; z-index: 2;
   display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
   padding: max(18px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left));
 }
