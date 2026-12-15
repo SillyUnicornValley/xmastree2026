@@ -128,6 +128,17 @@
     }[SAMPLE_SET];
     return keep ? out.filter(keep) : out;
   }
+  // On a language switch, the examples on the tree take the new language's
+  // words (in place, so a ⭐ set or cleared on them stays as it is)
+  function localizeSamples() {
+    const zh = window.I18N.lang === "zh" ? 1 : 0;
+    for (const e of entries) {
+      const x = e.sample && /^sample-\d+$/.test(e.id) ? SAMPLES[+e.id.slice(7)] : null;
+      if (!x) continue;
+      if (x.photo) e.caption = x.caption[zh];
+      else for (const k of ["memory", "hope", "thanksTo", "thanksWhy"]) if (x[k]) e[k] = x[k][zh];
+    }
+  }
   const qs = new URLSearchParams(location.search);
   const SAMPLE_SET = qs.get("samples") || "";
   const demo = ["1", "auto", "photos", "nohope", "few"].includes(SAMPLE_SET);
@@ -5908,6 +5919,7 @@
   addEventListener("langchange", () => {
     markLang();
     localizeWelcome();
+    localizeSamples();
     for (const o of orns.values()) {
       labelOrnament(o.el, o.e);
       const eg = o.el.querySelector(".orn-eg");
@@ -6673,6 +6685,8 @@
     const side = $("dockSide"), music = $("musicBtn"), deco = $("decoBtn");
     if (!mainEl || !music || !deco) return;
     const rs = document.documentElement.style;
+    // the box the fixed controls (and, on phones, the tree) are placed in
+    rs.setProperty("--view-h", window.innerHeight + "px");
     // A phone on its side has its own fixed arrangement in style.css: the
     // bars stacked in the bottom-right corner, beside the tree, not below it.
     if (phoneLand()) {

@@ -1140,7 +1140,9 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
      the bar centred, and the two buttons in reindeer headbands together on
      the right, the look and then music (which also holds Play). Everything a size smaller (--ctl 38px) and the bar loses its pill,
      so the row fits a 320px-wide phone. */
-  :root { --ctl: 38px; --dock-pad: 0px; --round-gap: 8px; --edge: max(12px, env(safe-area-inset-right)); }
+  /* --dock-clear: room between the tree's gifts and the controls (the
+     reindeer headbands stick up above the round buttons) */
+  :root { --dock-clear: 16px; --ctl: 38px; --dock-pad: 0px; --round-gap: 8px; --edge: max(12px, env(safe-area-inset-right)); }
   .dock { background: none; border-color: transparent; backdrop-filter: none; }
   /* Play is folded into the music button here (app.js, menuAnchor): it opens
      the Play menu, which then also holds the music switch */
@@ -1168,14 +1170,20 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
      layoutDock) and let the empty sides of the canvas run past the screen
      edge. The canvas's top ~quarter is empty sky above the star, so the stage
      stands on the controls and may run up to 12% of its height under the
-     header. Flex, not grid: a centred flex item overflows evenly on both sides. */
+     header. Flex, not grid: a centred flex item overflows evenly on both sides.
+     Fixed to the window like the controls, not in page flow: in iPhone Safari
+     the page's 100% height can run past the visible screen (under the
+     toolbar), which stood the tree that much lower than the controls and put
+     its gifts behind "Hang an ornament". --view-h is the window's height as
+     app.js measures it, the box the fixed controls are placed in. */
   .stage-wrap {
+    position: fixed; inset: 0; margin-top: 0; height: auto;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-    padding: 0 0 calc(var(--dock-reserve, 150px) + 4px); overflow-x: clip;
+    padding: var(--top-h) 0 calc(var(--dock-reserve, 150px) + var(--dock-clear)); overflow-x: clip;
   }
   .stage {
     flex: none; max-width: none;
-    --u: min(120vw, calc((100dvh - var(--top-h) - var(--dock-reserve, 150px) - 4px) * 0.8 / 0.88));
+    --u: min(120vw, calc((var(--view-h, 100dvh) - var(--top-h) - var(--dock-reserve, 150px) - var(--dock-clear)) * 0.8 / 0.88));
   }
   .tabs { grid-template-columns: 1fr; }
   .sheet-inner { padding: 18px 16px 14px; }
@@ -1606,11 +1614,11 @@ body.showing .viewer::backdrop { background: rgba(5, 10, 14, .5); backdrop-filte
   /* The canvas's top ~10% is sky above the star, so the stage may run that far
      past the top of the window; it stands on the bottom edge. */
   .stage-wrap {
-    margin-top: 0; height: 100%;
+    position: fixed; inset: 0; margin-top: 0; height: auto;
     display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
     padding: 0 0 4px; overflow: clip;
   }
-  .stage { flex: none; max-width: none; --u: min(100vw, calc((100dvh - 4px) * 0.8 / 0.9)); }
+  .stage { flex: none; max-width: none; --u: min(100vw, calc((var(--view-h, 100dvh) - 4px) * 0.8 / 0.9)); }
 
   .dock-wrap { left: auto; right: var(--edge); margin: 0; }
   .dock-side { right: calc(var(--edge) + 2 * (var(--ctl) + var(--round-gap))); bottom: var(--row2); }
