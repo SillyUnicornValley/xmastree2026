@@ -4462,7 +4462,7 @@
     const WAVE_UP = 2.1;            // a beam: round the tree and into the star
     const CLIMB = 1.8;              // of which, winding up the tree
     const TURNS = 1.6;              // how many times it goes round
-    const WISH_IN = 0.6;            // a wish, from where it was to the tree's foot
+    const WISH_IN = 0.6;            // a wish, from where it was onto the tree
     const PAUSE = 0.5;              // a breath after it lands, before the next one
     const HANG = 1.6;               // a big one, from where it was shown to its spot on the tree
     const WISH_FLY = WISH_IN + WAVE_UP; // a wish, from where it was into the star
@@ -4795,9 +4795,14 @@
     }
     // where an ornament is shown big
     function stage() {
-      const vw = S.vw, vh = S.vh;
-      return S.port ? { cx: vw / 2, cy: vh * 0.71, w: Math.min(vw * 0.88, vh * 0.5), h: vh * 0.42, bot: vh * 0.93 }
-        : { cx: vw * 0.3, cy: vh * 0.5, w: Math.min(vw * 0.4, vh * 0.72), h: vh * 0.84, bot: vh * 0.94 };
+      // (its bottom never under the player's bar, S.foot)
+      const vw = S.vw, vh = S.vh, foot = S.foot || 0;
+      if (S.port) {
+        const bot = Math.min(vh * 0.93, vh - foot);
+        return { cx: vw / 2, cy: Math.min(vh * 0.71, (vh * 0.5 + bot) / 2), w: Math.min(vw * 0.88, vh * 0.5), h: Math.min(vh * 0.42, bot - vh * 0.5), bot };
+      }
+      const bot = Math.min(vh * 0.94, vh - foot);
+      return { cx: vw * 0.3, cy: vh * 0.5, w: Math.min(vw * 0.4, vh * 0.72), h: Math.min(vh * 0.84, 2 * (bot - vh * 0.5)), bot };
     }
     // its size and its spot: as big as the stage allows, whole on screen
     function spawnSpot(o) {
@@ -4828,25 +4833,41 @@
       const base = G.R * 0.42;
       return { x: G.cx, y: G.apexY - base * 0.3 - S.starOut * S.vh * 0.35 + (S.starHop + S.starFloat) * base };
     }
-    // A beam's way up: from the tree's foot (h 0.98) round and up to its tip,
-    // a little outside the ornaments, then into the star. b: { t0, t1, inDur,
-    // th0, fx, fy }; inDur is the time it takes to come to the foot first (a
-    // wish, from where it was shown). Returns [x, y, z, h]: h where it is on
-    // the tree while it climbs, else null.
-    const helix = (u, th0, G) => project(lerp(0.98, 0.04, u), th0 + u * TURNS * TAU + S.rot, G, 1.14);
+    // A beam's way up: round the tree and up to its tip, a little outside
+    // the ornaments, then into the star. The wave of light (no wishes) starts
+    // at the tree's foot; a wish flies straight onto the tree, partway up
+    // (ENTRY), and winds up from there. b: { t0, t1, inDur, th0, fx, fy };
+    // inDur is the time it takes to come to the tree first (a wish, from
+    // where it was shown). Returns [x, y, z, h]: h where it is on the tree
+    // while it climbs, else null.
+    const ENTRY = 0.4;              // where a wish meets the tree: this far up its winding
+    const helix = (u, u0, th0, G) => project(lerp(0.98, 0.04, u), th0 + ((u - u0) / (1 - u0)) * TURNS * TAU + S.rot, G, 1.14);
     function beamAt(b, G, t) {
       const tc = b.t0 + b.inDur;
-      if (t < tc) {
-        const k = ease(seg(t, b.t0, tc)), p = helix(0, b.th0, G);
-        return [lerp(b.fx, p.x, k), lerp(b.fy, p.y, k), lerp(1, p.z, k), null];
+      if (b.fx != null) {
+        // a wish: the spot it heads for is already winding up the tree as it
+        // leaves its card, and it eases onto that moving spot, so it curves
+        // into the winding without stopping or turning sharply
+        const tE = tc + CLIMB;
+        if (t < tE) {
+          const v = seg(t, b.t0, tE), u = lerp(ENTRY - 0.1, 1, (v + ease(v)) / 2), p = helix(u, ENTRY, b.th0, G);
+          if (t >= tc) return [p.x, p.y, p.z, lerp(0.98, 0.04, u)];
+          const w = smoother(seg(t, b.t0, tc));
+          return [lerp(b.fx, p.x, w), lerp(b.fy, p.y, w), lerp(1, p.z, w), null];
+        }
+        const k = easeOut(seg(t, tE, b.t1)), p = helix(1, ENTRY, b.th0, G), s = starXY(G);
+        return [lerp(p.x, s.x, k), lerp(p.y, s.y, k), 1, null];
       }
+      // the wave of light: from the tree's foot
       if (t < tc + CLIMB) {
-        const v = seg(t, tc, tc + CLIMB), u = (v + ease(v)) / 2, p = helix(u, b.th0, G);
+        const v = seg(t, tc, tc + CLIMB), u = (v + ease(v)) / 2, p = helix(u, 0, b.th0, G);
         return [p.x, p.y, p.z, lerp(0.98, 0.04, u)];
       }
-      const k = easeOut(seg(t, tc + CLIMB, b.t1)), p = helix(1, b.th0, G), s = starXY(G);
+      const k = easeOut(seg(t, tc + CLIMB, b.t1)), p = helix(1, 0, b.th0, G), s = starXY(G);
       return [lerp(p.x, s.x, k), lerp(p.y, s.y, k), 1, null];
     }
+    // 0 to 1, setting off and arriving at no speed (so a wish meets its spot gently)
+    const smoother = (x) => x * x * x * (x * (6 * x - 15) + 10);
     // where a beam starts round the tree: in front, on the side it comes from
     function beamStart(b, G) {
       const tc = b.t0 + b.inDur, view = b.fx == null ? -0.6 : cl((b.fx - G.cx) / Math.max(1, G.R), -1, 1) * 0.9;
@@ -4865,8 +4886,8 @@
           o.a = (0.32 + 0.68 * (q.z + 1) / 2) * (1 - f); o.rot = 0;
           if (f >= 1) o.mode = "gone";
         } else if (o.mode === "wish") {
-          // the card shrinks into a bead of light on its way to the tree's
-          // foot, winds up round the tree and goes into the star
+          // the card shrinks into a bead of light on its way onto the tree,
+          // winds up round it and goes into the star
           const [x, y, z] = beamAt(o, G, t), k = seg(t, o.t0, o.t0 + WISH_IN);
           o.x = x; o.y = y; o.z = z;
           o.size = o.fs * (1 - easeOut(k));
@@ -5111,10 +5132,10 @@
       c.lineCap = "round"; c.lineJoin = "round";
       for (let i = 1; i <= N; i++) {
         const [x0, y0, z0] = pts[i - 1], [x1, y1] = pts[i], f = 1 - i / (N + 1);
-        c.globalAlpha = cl(glow * 0.8 * f * vis(z0));
-        c.strokeStyle = "rgb(255,214,150)"; c.lineWidth = r0 * 0.32 * (0.35 + 0.65 * f);
+        c.globalAlpha = cl(glow * 0.38 * f * f * vis(z0));
+        c.strokeStyle = "rgb(255,214,150)"; c.lineWidth = r0 * 0.24 * (0.35 + 0.65 * f);
         c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-        if (i % 2 === 0) { const r = r0 * 0.6 * f; c.drawImage(sprite(WARM), x1 - r, y1 - r, r * 2, r * 2); }
+        if (i % 2 === 0) { const r = r0 * 0.6 * f; c.globalAlpha *= 0.6; c.drawImage(sprite(WARM), x1 - r, y1 - r, r * 2, r * 2); }
       }
       const [x, y, z] = pts[0], v = vis(z);
       c.globalAlpha = cl(glow * v);
@@ -5251,7 +5272,7 @@
       o.sx = St.cx; o.sy = St.cy; o.ww = St.w;
     }
     function creditAt(o, t) {
-      const St = stage(), top = S.port ? St.cy - St.h * 0.27 : St.cy - St.h * 0.5, bot = St.cy + St.h * 0.5;
+      const St = stage(), top = S.port ? St.cy - St.h * 0.27 : St.cy - St.h * 0.5, bot = Math.min(St.cy + St.h * 0.5, St.bot);
       const y = lerp(bot + o.cl.h / 2, top - o.cl.h / 2, seg(t, o.spawn, o.spawn + ROLL)), edge = (bot - top) * 0.2;
       return { y, a: cl((bot - y) / edge) * cl((y - top) / edge), mid: (top + bot) / 2 };
     }
@@ -5456,17 +5477,24 @@
     function drawEnd(c, t) {
       const vw = S.vw, vh = S.vh, port = S.port;
       const x = port ? vw / 2 : vw * 0.3, colW = port ? vw * 0.86 : vw * 0.42;
-      const u = port ? Math.min(vh * 0.032, vw * 0.058) : Math.min(vh * 0.04, vw * 0.026);
       const serif7 = (px) => `700 ${px}px Fraunces, ${SERIF_CJK}, serif`, hand = (px) => `600 ${px}px Caveat, ${HAND_CJK}, cursive`;
-      const qf = hand(u * 1.05), lines = wrap(c, "“" + QUOTE + "”", qf, colW * 0.92).slice(0, 3), qh = u * 1.25;
       // where each line's middle goes. Upright: stacked under the tree, as
-      // tall as the quote is, so it clears the player's bar; wide: in a column.
-      let ys;
-      if (port) {
+      // tall as the quote is; wide: in a column. Upright, if the stack would
+      // run under the player's bar (a short phone, a long quote), all of it
+      // gets smaller until it fits.
+      let u = port ? Math.min(vh * 0.032, vw * 0.058) : Math.min(vh * 0.04, vw * 0.026);
+      let qf, lines, qh, ys;
+      for (let k = 0; k < 4; k++) {
+        qf = hand(u * 1.05); lines = wrap(c, "“" + QUOTE + "”", qf, colW * 0.92).slice(0, 3); qh = u * 1.25;
+        if (!port) { ys = [0.22, 0.4, 0.6, 0.72]; break; }
         const gap = u * 0.75, hs = [u * 1.5, lines.length * qh, u * 0.9, u * 1.2];
-        let y = vh * 0.64;
+        const top = vh * 0.64, room = vh - (S.foot || 0) - top;
+        const need = hs.reduce((a, h) => a + h, 0) + gap * (hs.length - 1) + vh * 0.012;
+        if (need > room && k < 3) { u *= Math.max(0.6, room / need); continue; }
+        let y = top;
         ys = hs.map((h) => { const m = y + h / 2; y += h + gap; return m / vh; });
-      } else ys = [0.22, 0.4, 0.6, 0.72];
+        break;
+      }
       const at = (i, k) => vh * ys[i] + (1 - k) * vh * 0.012;
       const a0 = easeOut(seg(t, T.END - 1.4, T.END - 0.6)), a2 = easeOut(seg(t, T.END - 0.2, T.END + 0.8));
       const a3 = easeOut(seg(t, T.END + 1.2, T.END + 2)), a4 = easeOut(seg(t, T.END + 2.2, T.END + 3));
@@ -5901,6 +5929,10 @@
     /* --- the player --------------------------------------------------- */
     function size() {
       S.vw = innerWidth; S.vh = innerHeight; S.dpr = Math.min(2, devicePixelRatio || 1);
+      // what the player's bar covers at the bottom (two rows on a phone, plus
+      // the home indicator's inset): what is shown big and the last words stay
+      // above it. Its top 18px are only the fade, so they may run under that.
+      S.foot = S.bar ? Math.max(0, S.vh - S.bar.getBoundingClientRect().top - 18) + 10 : 0;
       const w = Math.round(S.vw * S.dpr), h = Math.round(S.vh * S.dpr);
       if (S.cv.width !== w || S.cv.height !== h) { S.cv.width = w; S.cv.height = h; }
     }
