@@ -1666,3 +1666,10 @@ body.showing .viewer::backdrop { background: rgba(5, 10, 14, .5); backdrop-filte
   .star-art { animation: none; }
   .star-lp { animation: lp-turn 8s ease-in-out infinite; }
 }
+
+/* Phones, asleep (app.js, "Asleep"; docs/phone-heat.md): the scene's own CSS
+   loops (ornament sway, the star's float, halo and glints, the welcome card's
+   glow, the music note) hold still, so nothing makes the page recomposite
+   between the few frames it still draws. !important because the rules that
+   start these loops use the `animation` shorthand, which resets the play state. */
+body.dozing .stage *, body.dozing .music-btn svg { animation-play-state: paused !important; }

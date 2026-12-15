@@ -3466,7 +3466,7 @@
     } else if (Math.abs(vel) > 0.02) {
       rot += vel * dt; vel *= Math.pow(0.05, dt);
     } else if (introDone && !busy && !dialogsOpen()) {
-      rot += 0.11 * dt;
+      rot += 0.11 * dt * turnK; // turnK: eased to 0 while the phone sits untouched (see "Asleep")
     }
   }
   stage.addEventListener("pointerdown", (ev) => {
@@ -3518,27 +3518,47 @@
   // a spin, a fling or the intro still get every frame. 30, not 33: frames come
   // every 16.7 ms and a little jitter must not drop it to 20 fps.
   const IDLE_FRAME_MS = 30;
+  // Asleep (phones only; docs/phone-heat.md). Even at 30 fps the scene never
+  // rests, and a phone left open on the tree warms up over a few minutes.
+  // After DOZE_AFTER_MS with no touch, key or scroll, the tree eases to a stop;
+  // once it has stopped and nothing is playing (Santa, a present, Replay...),
+  // the snow falls at ~15 fps, the tree scene is redrawn ~8 times a second
+  // (only its lights still twinkle) and the CSS loops pause (body.dozing).
+  // Any touch wakes it, and the tree picks up its turn again.
+  const DOZE_AFTER_MS = 30000, DOZE_FRAME_MS = 66, DOZE_SCENE_MS = 125;
+  let lastPoke = performance.now(), dozing = false, lastScene = 0;
+  let turnK = 1; // the share of the auto-turn's speed, eased to 0 while still
+  const poke = () => { lastPoke = performance.now(); };
+  for (const type of ["pointerdown", "keydown", "wheel"]) addEventListener(type, poke, { capture: true, passive: true });
+  document.addEventListener("visibilitychange", poke);
   function frame(now) {
     // the finale covers the whole page with an opaque layer of its own
     if (Film.on) { lastT = now; requestAnimationFrame(frame); return; }
     const viewer = (photoDialog.open || cardDialog.open) && !showing;
     const lively = (drag && drag.moved) || spin || Math.abs(vel) > 0.02 || tweens.length || intro.fx;
-    const minGap = viewer ? VIEWER_FRAME_MS : LOW_POWER && !lively ? IDLE_FRAME_MS : 0;
+    const still = LOW_POWER && introDone && !showing && now - lastPoke > DOZE_AFTER_MS;
+    const doze = still && turnK < 0.01 && !lively && !busy && !santa && !giftFx.some(Boolean) && !ripples.length;
+    if (doze !== dozing) { dozing = doze; document.body.classList.toggle("dozing", doze); }
+    const minGap = viewer ? VIEWER_FRAME_MS : dozing ? DOZE_FRAME_MS : LOW_POWER && !lively ? IDLE_FRAME_MS : 0;
     if (minGap && now - lastT < minGap) {
       requestAnimationFrame(frame);
       return;
     }
-    const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+    const dt = Math.min(dozing ? 0.1 : 0.05, (now - lastT) / 1000); lastT = now;
+    turnK = still ? (turnK < 0.01 ? 0 : turnK * Math.pow(0.1, dt)) : Math.min(1, turnK + dt * 0.5);
     runTweens(now);
     updateRotation(now, dt);
     grow += (growTarget - grow) * Math.min(1, dt * 2);
     ripples = ripples.filter((r) => now - r.t0 < 1700);
     drawSnow(dt, now / 1000);
     if (intro.fx) drawIntroFx(now);
-    drawScene(now);
-    const G = geo();
-    placeOrnaments(G);
-    placeStar(G);
+    if (!dozing || now - lastScene >= DOZE_SCENE_MS) {
+      lastScene = now;
+      drawScene(now);
+      const G = geo();
+      placeOrnaments(G);
+      placeStar(G);
+    }
     requestAnimationFrame(frame);
   }
 
