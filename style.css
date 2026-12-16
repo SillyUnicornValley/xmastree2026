@@ -1100,7 +1100,7 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
   /* the subtitle keeps to the title's column: run out under the count, it
      crowded the right-hand side of the header */
   .subtitle { grid-area: 2 / 1; max-width: 17em; margin: 0; font-size: var(--t-xs); line-height: 1.45; }
-  .count-num { font-size: 20px; }
+  .count-num { font-size: 18px; }
   /* One row (body[data-dock="phone"], set by layoutDock): keep on the left,
      the bar centred, and the two buttons in reindeer headbands together on
      the right, the look and then music (which also holds Play). Everything a size smaller (--ctl 38px) and the bar loses its pill,
@@ -1396,7 +1396,7 @@ body.pre-intro .top, body.pre-intro .dock, body.pre-intro .music-btn, body.pre-i
 @media (max-width: 560px) {
   /* under 16px iOS Safari zooms the page in when the field is focused */
   .deco-panel select { font-size: 16px; }
-  .title { font-size: 24px; }
+  .title { font-size: 21px; }
   .gate-title { font-size: 44px; }
   .polaroid-text { font-size: 24px; }
   .polaroid.is-long .polaroid-text { font-size: 20px; }
