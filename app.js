@@ -7235,10 +7235,9 @@
   }
 
   async function boot() {
-    // every visit gets a random tree unless ?tree= pins one. The last pick is
-    // still saved, but only used while the page stays open (deco panel + replay).
-    const randomTree = TREE_STYLES[(Math.random() * TREE_STYLES.length) | 0];
-    setTreeStyle(qs.get("tree") || randomTree, false);
+    // the paper-cut tree unless the visitor picked another (saved per device
+    // when picked by hand) or ?tree= pins one.
+    setTreeStyle(qs.get("tree") || lsGet("tree2026.treeStyle", "paper"), false);
     setPhotoStyle(qs.get("photo") || lsGet("tree2026.photoStyle", "bauble"));
     setMusic(musicOn);
     segSet("intro", introMode);

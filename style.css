@@ -1143,9 +1143,9 @@ body.showing .letter-part h3.thanks-to { font-size: calc(36px * var(--fit, 1)); 
   }
   .stage {
     flex: none; max-width: none;
-    /* 0.9: a tenth smaller than the room allows, so the gifts keep clear of
-       the screen's sides and the star of the header on short phones */
-    --u: calc(min(120vw, calc((var(--view-h, 100dvh) - var(--top-h) - var(--dock-reserve, 150px) - var(--dock-clear)) * 0.8 / 0.88)) * 0.9);
+    /* 0.82: a good bit smaller than the room allows, so the gifts keep clear
+       of the screen's sides and the star of the header on short phones */
+    --u: calc(min(120vw, calc((var(--view-h, 100dvh) - var(--top-h) - var(--dock-reserve, 150px) - var(--dock-clear)) * 0.8 / 0.88)) * 0.82);
   }
   .tabs { grid-template-columns: 1fr; }
   .sheet-inner { padding: 18px 16px 14px; }
